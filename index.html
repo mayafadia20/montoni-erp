@@ -434,6 +434,24 @@ html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
 .estframe iframe{flex:1;width:100%;border:0;background:#f7f9fc;min-height:0}
 
 
+/* Configuration: feature kanban */
+.cfgboard .col{flex:0 0 360px;max-height:none}
+.cfgh{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.cfgt{display:flex;align-items:center;gap:8px;font-size:14px}.cfgt .ic{color:var(--accent)}.cfgt .cnt{margin-left:auto;font-variant-numeric:tabular-nums}
+.cfgt .cnt.ok{background:var(--ok-soft);color:var(--ok)}
+.cfgg{margin:6px 2px 0;font-size:11.5px;font-weight:500;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.cfgcard{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;box-shadow:var(--shadow-sm);transition:border-color .18s,background .18s;font-size:13px;line-height:1.35}
+.cfgcard:hover{border-color:var(--line-2)}
+.cfgcard input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.cfgdot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2);display:grid;place-items:center;color:#fff;background:#fff;transition:background .2s,border-color .2s,transform .2s}
+.cfgdot .ic{width:12px;height:12px;stroke-width:2.6;opacity:0;transition:opacity .2s}
+.cfgcard:hover .cfgdot{border-color:var(--ok-dot)}
+.cfgcard.done{background:var(--ok-soft);border-color:#cfe8d8}
+.cfgcard.done .cfgdot{background:var(--ok-dot);border-color:var(--ok-dot)}
+.cfgcard.done .cfgdot .ic{opacity:1}
+.cfgcard.done .cfgl{color:var(--ok)}
+.cfgcard input:focus-visible+.cfgdot{box-shadow:0 0 0 3px var(--accent-ring)}
+
 </style>
 </head>
 <body>
@@ -798,6 +816,7 @@ function renderView(anim){
   const v=S.v,p=S.p;
   if(v==='pipeline') h=vPipeline();
   else if(v==='estimation') h=vEstimation();
+  else if(v==='config') h=vConfig();
   else if(v==='list') h=vList(p[0]);
   else if(v==='rec') h=vRecord(p[0],p[1]);
  }catch(err){ console.error(err); h=`<div class="panel"><div class="pb" style="padding-top:20px">${L('This view could not be displayed.','Cette vue n’a pas pu être affichée.')}</div></div>`; }
@@ -837,7 +856,8 @@ function renderNav(){
  const u=cur();
  const secs=[
   {h:'',i:[['pipeline','pipe',L('Pipeline','Pipeline')],['list:opportunities','opp',L('Opportunities','Opportunités'),openOf().length]]},
-  {h:L('Estimating','Estimation'),i:[['estimation','cube',L('Estimation','Estimation')]]}
+  {h:L('Estimating','Estimation'),i:[['estimation','cube',L('Estimation','Estimation')]]},
+  {h:L('Administration','Administration'),i:[['config','admin',L('Configuration','Configuration')]]}
  ];
  const k=navKey();
  $('#side').innerHTML=`<div class="brand"><span class="mark">M</span><span class="bn">Montoni</span><span class="env" title="${L('Demo data','Données de démonstration')}">${L('Demo','Démo')}</span></div>`+
@@ -911,7 +931,7 @@ function openCmd(){ closePop(); const c=$('#cmd'); c.hidden=false; c.innerHTML=`
 function closeCmd(){ const c=$('#cmd'); c.hidden=true; c.innerHTML=''; }
 function drawCmd(q){
  q=q.trim().toLowerCase(); const items=[];
- const navs=[['pipeline',L('Pipeline','Pipeline'),'pipe'],['list:opportunities',L('Opportunities','Opportunités'),'opp'],['estimation',L('Estimation','Estimation'),'cube']];
+ const navs=[['pipeline',L('Pipeline','Pipeline'),'pipe'],['list:opportunities',L('Opportunities','Opportunités'),'opp'],['estimation',L('Estimation','Estimation'),'cube'],['config',L('Configuration','Configuration'),'admin']];
  const acts=[['newopp',L('New opportunity','Nouvelle opportunité'),'plus']];
  if(q.length>=1){
   const add=(ent,arr,lab,ic)=>arr.forEach(r=>{if((r.name+' '+r.id).toLowerCase().includes(q)) items.push({g:L('Records','Dossiers'),l:r.name,s:lab+' · '+r.id,ic,run:()=>go(`rec:${ent}:${r.id}`)});});
@@ -999,6 +1019,82 @@ function vEstimation(){
   <select class="field" id="estsel" aria-label="${L('Export','Export')}">${opts}</select>
   <a class="btn sm" style="margin-left:auto" href="${e.path}" target="_blank" rel="noopener">${icon('open','sm')}${L('Open in a new tab','Ouvrir dans un onglet')}</a></div>
  <section class="estframe"><iframe id="estfr" src="${e.path}" title="BIM 5D — ${esc(e.file)}" allowfullscreen></iframe></section>`;
+}
+
+/* ---------- Configuration : fonctionnalités visibles par module ---------- */
+const FEATURES=[
+ {m:'opp',t:['Opportunities','Opportunités'],ic:'opp',g:[
+  {h:['Pipeline','Pipeline'],i:[
+   ['opp.pipe','Kanban board by deal type (tenders / negotiated)','Tableau kanban par type d’affaire (appels d’offres / négociés)'],
+   ['opp.pipe.div','Division filter','Filtre par division'],
+   ['opp.pipe.mine','“Mine” filter','Filtre « Les miennes »'],
+   ['opp.pipe.dnd','Drag and drop between stages','Glisser-déposer entre les étapes'],
+   ['opp.pipe.track','Stage track with counts and amounts','Suivi des étapes avec nombre et montants']]},
+  {h:['List','Liste'],i:[
+   ['opp.list','Opportunity list','Liste des opportunités'],
+   ['opp.list.search','Filter and sort columns','Filtre et tri des colonnes'],
+   ['opp.list.mine','“Mine” filter','Filtre « Les miens »']]},
+  {h:['Record','Fiche'],i:[
+   ['opp.rec.ov','Overview tab','Onglet Aperçu'],
+   ['opp.rec.chk','Checklist by stage','Liste de contrôle par étape'],
+   ['opp.rec.gng','Bid decision (Go / No-Go)','Décision (Go / No-Go, soumissionner)'],
+   ['opp.rec.add','Addenda and acknowledgement (tenders)','Addendas et accusé de réception (appels d’offres)'],
+   ['opp.rec.est','Estimate versions','Versions d’estimation'],
+   ['opp.rec.files','Files tab','Onglet Fichiers'],
+   ['opp.rec.hist','History tab','Onglet Historique']]},
+  {h:['Actions','Actions'],i:[
+   ['opp.act.new','New opportunity','Nouvelle opportunité'],
+   ['opp.act.next','Advance to next stage (checklist required)','Passer à l’étape suivante (liste de contrôle requise)'],
+   ['opp.act.award','Record the result (won / lost)','Consigner le résultat (gagné / perdu)'],
+   ['opp.act.start','Start the project','Démarrer le projet'],
+   ['opp.act.lose','Mark as lost','Marquer perdue']]},
+  {h:['Portal','Portail'],i:[
+   ['opp.port.notif','Notifications (addenda to review)','Notifications (addendas à examiner)'],
+   ['opp.port.cmd','Search and command palette (Ctrl K)','Recherche et palette de commandes (Ctrl K)'],
+   ['opp.port.users','User switch and access by division','Changement d’utilisateur et accès par division'],
+   ['opp.port.lang','French / English interface','Interface français / anglais'],
+   ['opp.port.pw','Access password and lock','Mot de passe d’accès et verrouillage']]}
+ ]},
+ {m:'est',t:['Estimation','Estimation'],ic:'cube',g:[
+  {h:['Portal','Portail'],i:[
+   ['est.sel','BIM 5D export selector','Sélecteur d’export BIM 5D'],
+   ['est.full','Full-page view, side menu on hover','Vue pleine page, menu latéral au survol'],
+   ['est.tab','Open in a new tab','Ouvrir dans un onglet']]},
+  {h:['3D view','Vue 3D'],i:[
+   ['est.3d.nav','3D model: orbit, pan, zoom','Maquette 3D : orbite, déplacement, zoom'],
+   ['est.3d.pick','Element selection and properties','Sélection d’un élément et propriétés'],
+   ['est.3d.hide','Hide / exclude / restore an element','Masquer / exclure / réintégrer un élément'],
+   ['est.3d.lod','Detail level slider','Curseur de niveau de détail'],
+   ['est.3d.ghost','Others: ghosted or hidden','Autres : fantôme ou masqués'],
+   ['est.3d.color','Colour by model / material / category / level / workset / type','Couleur par modèle / matériaux / catégorie / niveau / sous-projet / type'],
+   ['est.3d.section','Section box','Boîte de coupe'],
+   ['est.3d.measure','Measurements (distance, X / Y / Z axes)','Mesures (distance, axes X / Y / Z)'],
+   ['est.3d.edges','Element edges','Arêtes des éléments'],
+   ['est.3d.help','3D navigation help (?)','Aide Navigation 3D (?)'],
+   ['est.3d.theme','Light / dark theme','Thème clair / sombre']]},
+  {h:['Filters','Filtres'],i:[
+   ['est.f.search','Text search (all words, -word to exclude)','Recherche textuelle (tous les mots, -mot pour exclure)'],
+   ['est.f.sel','Model / category / level / workset filters','Filtres modèle / catégorie / niveau / sous-projet']]},
+  {h:['Quantities','Quantités'],i:[
+   ['est.q.tree','Quantities by model / category / type (isolate in 3D)','Quantités par modèle / catégorie / type (isoler en 3D)'],
+   ['est.q.qa','QA worksets: show and count','Sous-projets QA : afficher et compter'],
+   ['est.q.excl','Element exclusions and restore all','Exclusions d’éléments et tout réintégrer'],
+   ['est.q.panel','Collapsible quantities panel','Panneau des quantités repliable']]},
+  {h:['Share and extract','Partager et extraire'],i:[
+   ['est.x.scn','Save a copy with the scenario','Enregistrer une copie avec le scénario'],
+   ['est.x.csv','CSV export (visible / all)','Extraction CSV (visibles / tout)']]}
+ ]}
+];
+let CFG={}; try{ CFG=JSON.parse(localStorage.getItem('mtn-config')||'{}')||{}; }catch(e){ CFG={}; }
+function cfgSave(){ try{ localStorage.setItem('mtn-config',JSON.stringify(CFG)); }catch(e){} }
+function cfgCount(mod){ const all=mod.g.flatMap(x=>x.i); return [all.filter(([id])=>CFG[id]).length, all.length]; }
+function vConfig(){
+ const tot=FEATURES.map(cfgCount).reduce((a,[d,n])=>[a[0]+d,a[1]+n],[0,0]);
+ const cols=FEATURES.map(mod=>{const [d,n]=cfgCount(mod); const pct=n?Math.round(d/n*100):0;
+  return `<section class="col cfgcol"><header class="cfgh"><div class="cfgt">${icon(mod.ic)}<b>${L(...mod.t)}</b><span class="cnt ${d===n?'ok':''}">${d}/${n}</span></div><div class="pbar" style="margin:8px 0 0"><i style="width:${pct}%;background:${d===n?'var(--ok-dot)':'var(--s3)'}"></i></div></header>
+   <div class="col-b">${mod.g.map(gr=>`<h6 class="cfgg">${L(...gr.h)}</h6>${gr.i.map(([id,en,fr])=>{const lab=L(en,fr); return `<label class="cfgcard ${CFG[id]?'done':''}"><input type="checkbox" data-a="cfg" data-id="${id}" ${CFG[id]?'checked':''} aria-label="${esc(lab)}"><span class="cfgdot">${icon('check','sm')}</span><span class="cfgl">${esc(lab)}</span></label>`;}).join('')}`).join('')}</div></section>`;}).join('');
+ return `<div class="page-h"><div><h1>${L('Configuration','Configuration')}</h1><span class="sub">${L('Visible features by module · tick the circle when a feature is built in the tool','Fonctionnalités visibles par module · cochez le cercle quand une fonctionnalité est développée dans l’outil')} · <span id="cfgtot">${tot[0]}/${tot[1]}</span> ${L('built','développées')}</span></div></div>
+ <div class="boardwrap"><div class="board cfgboard">${cols}</div></div>`;
 }
 function vList(ent){
  const cfg=ENT[ent]; const ls=LS[ent]||(LS[ent]={q:'',sort:null,dir:1,mine:false});
@@ -1215,6 +1311,7 @@ const ACT={
  notif:(d,el)=>notifMenu(el),
  switchuser:d=>switchUser(d.u),
  lock:()=>{ if(window.__GATE_LOCK) window.__GATE_LOCK(); },
+ cfg:(d,el)=>{ if(el.checked) CFG[d.id]=true; else delete CFG[d.id]; cfgSave(); const card=el.closest('.cfgcard'); if(card) card.classList.toggle('done',el.checked); const col=el.closest('.cfgcol'); const mod=FEATURES.find(m=>m.g.some(g=>g.i.some(([id])=>id===d.id))); if(col&&mod){ const [dn,n]=cfgCount(mod); const c=col.querySelector('.cnt'); c.textContent=`${dn}/${n}`; c.classList.toggle('ok',dn===n); const b=col.querySelector('.pbar i'); b.style.width=(n?Math.round(dn/n*100):0)+'%'; b.style.background=dn===n?'var(--ok-dot)':'var(--s3)'; } const st=$('#cfgtot'); if(st){ const t=FEATURES.map(cfgCount).reduce((a,[x,y])=>[a[0]+x,a[1]+y],[0,0]); st.textContent=`${t[0]}/${t[1]}`; } },
  cmd:()=>openCmd(),
  cmdrun:d=>{const it=CMD[+d.i]; closeCmd(); if(it) it.run();},
  tab:d=>{S.tab=d.t; S.gngEdit=false; renderView(false); const tb=$('#tabbody'); if(tb) animIn(tb); const on=document.querySelector('.tabs .on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'nearest'});},

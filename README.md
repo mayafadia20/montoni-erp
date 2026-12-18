@@ -1,6 +1,6 @@
 # Montoni ERP
 
-Plateforme Montoni, reprise de la démo « Montoni Platform Demo » : seul le module **Opportunités** a été conservé (les comptes, pistes, propositions, projets, équipement, coûts, SEAO, tâches, temps, rapports et administration ont été retirés), et un module **Estimation** a été ajouté.
+Plateforme Montoni, reprise de la démo « Montoni Platform Demo » : seul le module **Opportunités** a été conservé (les comptes, pistes, propositions, projets, équipement, coûts, SEAO, tâches, temps, rapports et administration ont été retirés), puis les modules **Estimation** et **Configuration** ont été ajoutés.
 
 ## Module Opportunités
 
@@ -22,6 +22,10 @@ Visionneuse **BIM 5D fédérée** produite par l'outil pyRevit « Export 5D féd
 - Les deux fichiers utilisent la version la plus récente du code de la visionneuse (bouton Arêtes, recadrage automatique de la profondeur) ; seules les données diffèrent.
 - Habillage aux couleurs du module Opportunités (fond clair, accent bleu, police Geist) ; le thème sombre reste disponible par le bouton ☾. Le logo et l'icône Archi Aid ont été retirés.
 - Pour ajouter un export : déposer le fichier `*_BIM5D.html` dans `estimation/` et ajouter une entrée au tableau `EST_EXPORTS` d'`index.html`.
+
+## Module Configuration
+
+Tableau kanban de suivi du développement : une colonne par module (Opportunités, Estimation) et une étiquette par fonctionnalité visible, regroupées par écran. Le cercle de chaque étiquette se coche et devient vert quand la fonctionnalité est développée dans l'outil ; les compteurs et barres de progression se mettent à jour. Les coches sont mémorisées dans le navigateur (clé `mtn-config`). La liste des fonctionnalités est le tableau `FEATURES` d'`index.html`.
 
 ## Accès et mot de passe
 
