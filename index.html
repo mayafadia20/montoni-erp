@@ -555,6 +555,7 @@ const isMac=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const tipA=h=>`data-tip="${esc(h)}"`;
 
 const IC={
+ pen:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
  cart:'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.7L21 8H6M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
  cube:'M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5zM12 12l8.5-4.75M12 12L3.5 7.25M12 12v9.5',
  open:'M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5',
@@ -783,7 +784,7 @@ OPPS.forEach(o=>{
 let SEQ={opp:41,lead:119,prj:4,t:100,k:100};
 
 /* ---------- state + rendering ---------- */
-const S={v:'pipeline',p:[],tab:'ov',est:0};
+const S={v:'list',p:['opportunities'],tab:'ov',est:0};
 /* Exports BIM 5D fédérés (outil pyRevit « Export 5D fédéré ») : un fichier autonome par export, dossier estimation/ */
 const EST_EXPORTS=[
  {id:'PRJ_25-0190_BAT_R24',file:'20260421_PRJ 25-0190_BAT_R24',project:'PRJ 25-0190 · Bâtiment',number:'1234-12',revit:'2024',exported:'2026-12-08 17:17',models:['MO','SITE'],elements:1188,worksets:2,path:'estimation/PRJ_25-0190_BAT_R24.html',opp:'OPP-26-041'},
@@ -840,7 +841,7 @@ function attentionItems(){
 function renderNav(){
  const u=cur();
  const secs=[
-  {h:'',i:[['pipeline','pipe',L('Pipeline','Pipeline')],['list:opportunities','opp',L('Opportunities','Opportunités'),openOf().length]]},
+  {h:'',i:[['list:opportunities','opp',L('Opportunities','Opportunités'),openOf().length],['pipeline','pipe',L('Pipeline','Pipeline')]]},
   {h:L('Estimating','Estimation'),i:[['estimation','cube',L('Estimation','Estimation')],['approv','cart',L('Procurement','Approvisionnement')]]},
   {h:L('Administration','Administration'),i:[['config','admin',L('Configuration','Configuration')]]}
  ];
@@ -916,7 +917,7 @@ function openCmd(){ closePop(); const c=$('#cmd'); c.hidden=false; c.innerHTML=`
 function closeCmd(){ const c=$('#cmd'); c.hidden=true; c.innerHTML=''; }
 function drawCmd(q){
  q=q.trim().toLowerCase(); const items=[];
- const navs=[['pipeline',L('Pipeline','Pipeline'),'pipe'],['list:opportunities',L('Opportunities','Opportunités'),'opp'],['estimation',L('Estimation','Estimation'),'cube'],['approv',L('Procurement','Approvisionnement'),'cart'],['config',L('Configuration','Configuration'),'admin']];
+ const navs=[['list:opportunities',L('Opportunities','Opportunités'),'opp'],['pipeline',L('Pipeline','Pipeline'),'pipe'],['estimation',L('Estimation','Estimation'),'cube'],['approv',L('Procurement','Approvisionnement'),'cart'],['config',L('Configuration','Configuration'),'admin']];
  const acts=[['newopp',L('New opportunity','Nouvelle opportunité'),'plus']];
  if(q.length>=1){
   const add=(ent,arr,lab,ic)=>arr.forEach(r=>{if((r.name+' '+r.id).toLowerCase().includes(q)) items.push({g:L('Records','Dossiers'),l:r.name,s:lab+' · '+r.id,ic,run:()=>go(`rec:${ent}:${r.id}`)});});
@@ -1367,16 +1368,68 @@ const FEATURES=[
    ['ap.search','Item search and sortable columns','Recherche d’article et colonnes triables'],
    ['ap.src','Source per project: latest take-off or full export','Source par projet : dernier relevé ou export complet'],
    ['ap.csv','CSV export of the list','Export CSV de la liste']]}
+ ]},
+ {m:'bb',t:['Bluebeam','Bluebeam'],ic:'pen',def:false,hint:['Bluebeam Revu features · tick the ones to plan for the tool (nothing is built yet)','Fonctionnalités de Bluebeam Revu · cochez celles à prévoir dans l’outil (rien n’est développé pour l’instant)'],g:[
+  {h:['Markups','Balisage'],i:[
+   ['bb.mk.text','Text, notes and callouts','Texte, notes et légendes'],
+   ['bb.mk.cloud','Revision clouds and cloud+','Nuages de révision et nuage+'],
+   ['bb.mk.shapes','Lines, arrows, shapes, highlighter, pen','Lignes, flèches, formes, surligneur, crayon'],
+   ['bb.mk.stamps','Stamps and dynamic stamps','Tampons et tampons dynamiques'],
+   ['bb.mk.images','Images, snapshots and attachments','Images, captures et pièces jointes'],
+   ['bb.mk.toolchest','Tool Chest: custom tool sets and profiles','Tool Chest : jeux d’outils personnalisés et profils'],
+   ['bb.mk.layers','Layers and sequence numbering','Calques et numérotation en séquence'],
+   ['bb.mk.legend','Automatic legends','Légendes automatiques'],
+   ['bb.mk.list','Markups List: sort, filter, status, columns','Liste des annotations : tri, filtre, état, colonnes'],
+   ['bb.mk.summary','Markup summary (PDF, CSV, XML)','Résumé des annotations (PDF, CSV, XML)'],
+   ['bb.mk.links','Hyperlinks and actions','Hyperliens et actions']]},
+  {h:['Takeoff and measurements','Métrés et mesures'],i:[
+   ['bb.qt.cal','Scale calibration and viewports','Calibration de l’échelle et fenêtres'],
+   ['bb.qt.len','Length, polylength and perimeter','Longueur, polyligne et périmètre'],
+   ['bb.qt.area','Area and volume (with depth)','Surface et volume (avec profondeur)'],
+   ['bb.qt.count','Count tool','Compte (comptage de symboles)'],
+   ['bb.qt.angle','Angle, radius, diameter, center','Angle, rayon, diamètre, centre'],
+   ['bb.qt.fill','Dynamic Fill (automatic area detection)','Dynamic Fill (détection automatique des surfaces)'],
+   ['bb.qt.cols','Custom columns, formulas and material costs','Colonnes personnalisées, formules et coûts de matériaux'],
+   ['bb.qt.vsearch','VisualSearch (symbol search and count)','VisualSearch (recherche et compte de symboles)'],
+   ['bb.qt.qlink','Quantity Link (live Excel link)','Quantity Link (lien Excel en direct)'],
+   ['bb.qt.export','Quantity export to CSV / Excel','Export des quantités en CSV / Excel']]},
+  {h:['Documents','Documents'],i:[
+   ['bb.doc.sets','Sets (drawing sets with revisions)','Sets (jeux de plans avec révisions)'],
+   ['bb.doc.automark','AutoMark page labels and bookmarks','Étiquettes de pages et signets AutoMark'],
+   ['bb.doc.batchlink','Batch Link (automatic hyperlinks)','Batch Link (hyperliens automatiques)'],
+   ['bb.doc.compare','Document comparison','Comparaison de documents'],
+   ['bb.doc.overlay','Overlay pages','Superposition de pages (Overlay)'],
+   ['bb.doc.slip','Slip sheets (revision replacement)','Slip sheets (remplacement de révisions)'],
+   ['bb.doc.batch','Batch processing (print, flatten, reduce size)','Traitement par lots (impression, aplatir, réduire la taille)'],
+   ['bb.doc.ocr','OCR (searchable text)','OCR (texte recherchable)'],
+   ['bb.doc.redact','Redaction','Caviardage'],
+   ['bb.doc.forms','Forms and fields','Formulaires et champs'],
+   ['bb.doc.sign','Digital signatures and certificates','Signatures numériques et certificats'],
+   ['bb.doc.search','Text and visual search across documents','Recherche texte et visuelle dans les documents']]},
+  {h:['Collaboration','Collaboration'],i:[
+   ['bb.col.session','Studio Sessions (real-time shared markups)','Studio Sessions (balisage partagé en temps réel)'],
+   ['bb.col.project','Studio Projects (cloud document management)','Studio Projects (gestion documentaire infonuagique)'],
+   ['bb.col.perm','Attendees, permissions and session reports','Participants, permissions et rapports de session'],
+   ['bb.col.cloud','Bluebeam Cloud (web and mobile)','Bluebeam Cloud (web et mobile)'],
+   ['bb.col.punch','Punch lists and Punchkeys','Listes de déficiences et Punchkeys'],
+   ['bb.col.submittal','Submittals and RFI tagging','Dessins d’atelier et demandes d’information'],
+   ['bb.col.integr','Integrations (SharePoint, Procore, Box, Dropbox)','Intégrations (SharePoint, Procore, Box, Dropbox)']]},
+  {h:['3D and plugins','3D et plugiciels'],i:[
+   ['bb.p.3d','3D PDF viewer','Visionneuse PDF 3D'],
+   ['bb.p.plugins','Revit, AutoCAD, Navisworks, SketchUp plugins','Plugiciels Revit, AutoCAD, Navisworks, SketchUp'],
+   ['bb.p.office','Office and batch PDF creation','Création PDF Office et par lots'],
+   ['bb.p.script','Scripts and automation','Scripts et automatisation']]}
  ]}
 ];
 let CFG={}; try{ CFG=JSON.parse(localStorage.getItem('mtn-config')||'{}')||{}; }catch(e){ CFG={}; }
 function cfgSave(){ try{ localStorage.setItem('mtn-config',JSON.stringify(CFG)); }catch(e){} }
-const cfgOn=id=>CFG[id]===undefined?true:!!CFG[id];
+const CFG_DEF={}; FEATURES.forEach(m=>m.g.forEach(g=>g.i.forEach(([id])=>{ CFG_DEF[id]=m.def!==false; })));
+const cfgOn=id=>CFG[id]===undefined?CFG_DEF[id]!==false:!!CFG[id];
 function cfgCount(mod){ const all=mod.g.flatMap(x=>x.i); return [all.filter(([id])=>cfgOn(id)).length, all.length]; }
 function vConfig(){
- const tot=FEATURES.map(cfgCount).reduce((a,[d,n])=>[a[0]+d,a[1]+n],[0,0]);
+ const tot=FEATURES.filter(m=>m.def!==false).map(cfgCount).reduce((a,[d,n])=>[a[0]+d,a[1]+n],[0,0]);
  const cols=FEATURES.map(mod=>{const [d,n]=cfgCount(mod); const pct=n?Math.round(d/n*100):0;
-  return `<section class="col cfgcol"><header class="cfgh"><div class="cfgt">${icon(mod.ic)}<b>${L(...mod.t)}</b><span class="cnt ${d===n?'ok':''}">${d}/${n}</span></div><div class="pbar" style="margin:8px 0 0"><i style="width:${pct}%;background:${d===n?'var(--ok-dot)':'var(--s3)'}"></i></div></header>
+  return `<section class="col cfgcol"><header class="cfgh"><div class="cfgt">${icon(mod.ic)}<b>${L(...mod.t)}</b><span class="cnt ${d===n?'ok':''}">${d}/${n}</span></div>${mod.hint?`<p class="hint" style="margin:6px 0 0">${L(...mod.hint)}</p>`:''}<div class="pbar" style="margin:8px 0 0"><i style="width:${pct}%;background:${d===n?'var(--ok-dot)':'var(--s3)'}"></i></div></header>
    <div class="col-b">${mod.g.map(gr=>`<h6 class="cfgg">${L(...gr.h)}</h6>${gr.i.map(([id,en,fr])=>{const lab=L(en,fr); return `<label class="cfgcard ${cfgOn(id)?'done':''}"><input type="checkbox" data-a="cfg" data-id="${id}" ${cfgOn(id)?'checked':''} aria-label="${esc(lab)}"><span class="cfgdot">${icon('check','sm')}</span><span class="cfgl">${esc(lab)}</span></label>`;}).join('')}`).join('')}</div></section>`;}).join('');
  return `<div class="page-h"><div><h1>${L('Configuration','Configuration')}</h1><span class="sub">${L('Visible features by module · tick the circle when a feature is built in the tool','Fonctionnalités visibles par module · cochez le cercle quand une fonctionnalité est développée dans l’outil')} · <span id="cfgtot">${tot[0]}/${tot[1]}</span> ${L('built','développées')}</span></div></div>
  <div class="boardwrap"><div class="board cfgboard">${cols}</div></div>`;
