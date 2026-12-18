@@ -39,7 +39,7 @@ Liste d'achats consolidée pour tous les projets : chaque ligne est un article (
 
 ## Module Configuration
 
-Tableau kanban de suivi du développement : une colonne par module (Opportunités, Estimation, Approvisionnement), plus une colonne Bluebeam et une étiquette par fonctionnalité visible, regroupées par écran. Le cercle de chaque étiquette se coche et devient vert quand la fonctionnalité est développée dans l'outil ; les compteurs et barres de progression se mettent à jour. Les coches sont mémorisées dans le navigateur (clé `mtn-config`). La liste des fonctionnalités est le tableau `FEATURES` d'`index.html`.
+Tableau kanban de suivi du développement : une colonne par module (Opportunités, Estimation, Approvisionnement), plus une colonne Bluebeam et une étiquette par fonctionnalité visible, regroupées par écran. Le cercle de chaque étiquette se coche et devient vert quand la fonctionnalité est développée dans l'outil ; les compteurs et barres de progression se mettent à jour. Les coches sont mémorisées dans le navigateur (clé `mtn-config`). La vue prend toute la page, comme Estimation : menu latéral caché, affiché au survol du bord gauche ou du bouton « Menu ». La liste des fonctionnalités est le tableau `FEATURES` d'`index.html`.
 
 La colonne **Bluebeam** liste les fonctionnalités de Bluebeam Revu (balisage, métrés, documents, collaboration, 3D et plugiciels), toutes décochées : cocher celles que l'on veut prévoir dans l'outil. Rien n'y est développé pour l'instant et elle ne compte pas dans le total « développées ».
 

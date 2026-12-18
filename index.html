@@ -434,6 +434,15 @@ html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
 .estframe iframe{flex:1;width:100%;border:0;background:#f7f9fc;min-height:0}
 
 
+/* Configuration plein écran : menu latéral au survol, colonnes sur toute la largeur */
+.app.cfg-full .view{height:auto;min-height:100vh;padding:18px 28px 40px;gap:18px}
+.cfgmenu{margin-bottom:10px}
+.cfgmenu .menuhint{display:inline-flex;align-items:center;gap:6px;color:var(--ink-3);font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-family:inherit;cursor:pointer}
+.cfgmenu .menuhint:hover{color:var(--accent);border-color:var(--accent)}
+.app.cfg-full .boardwrap{overflow:visible;margin:0;padding:0}
+.app.cfg-full .cfgboard{width:100%;align-items:flex-start}
+.app.cfg-full .cfgboard .col{flex:1 1 0;min-width:0}
+@media (max-width:1300px){.app.cfg-full .boardwrap{overflow-x:auto}.app.cfg-full .cfgboard{width:max-content}.app.cfg-full .cfgboard .col{flex:0 0 340px}}
 /* Approvisionnement */
 .apsrc{display:flex;flex-wrap:wrap;gap:6px}
 .apdt td{padding:9px 18px;font-size:13px}
@@ -794,7 +803,7 @@ const PIPE={path:'NEG',div:'all',mine:false};
 const LS={};
 let dragId=null;
 
-function render(anim){ document.getElementById('app').classList.toggle('est-full',S.v==='estimation'); if(S.v!=='estimation') $('#side').classList.remove('hov'); renderNav(); renderTop(); renderView(anim); }
+function render(anim){ const full=S.v==='estimation'||S.v==='config'; const app=document.getElementById('app'); app.classList.toggle('est-full',full); app.classList.toggle('cfg-full',S.v==='config'); if(!full) $('#side').classList.remove('hov'); renderNav(); renderTop(); renderView(anim); }
 function renderView(anim){
  let h='';
  try{
@@ -1431,7 +1440,7 @@ function vConfig(){
  const cols=FEATURES.map(mod=>{const [d,n]=cfgCount(mod); const pct=n?Math.round(d/n*100):0;
   return `<section class="col cfgcol"><header class="cfgh"><div class="cfgt">${icon(mod.ic)}<b>${L(...mod.t)}</b><span class="cnt ${d===n?'ok':''}">${d}/${n}</span></div>${mod.hint?`<p class="hint" style="margin:6px 0 0">${L(...mod.hint)}</p>`:''}<div class="pbar" style="margin:8px 0 0"><i style="width:${pct}%;background:${d===n?'var(--ok-dot)':'var(--s3)'}"></i></div></header>
    <div class="col-b">${mod.g.map(gr=>`<h6 class="cfgg">${L(...gr.h)}</h6>${gr.i.map(([id,en,fr])=>{const lab=L(en,fr); return `<label class="cfgcard ${cfgOn(id)?'done':''}"><input type="checkbox" data-a="cfg" data-id="${id}" ${cfgOn(id)?'checked':''} aria-label="${esc(lab)}"><span class="cfgdot">${icon('check','sm')}</span><span class="cfgl">${esc(lab)}</span></label>`;}).join('')}`).join('')}</div></section>`;}).join('');
- return `<div class="page-h"><div><h1>${L('Configuration','Configuration')}</h1><span class="sub">${L('Visible features by module · tick the circle when a feature is built in the tool','Fonctionnalités visibles par module · cochez le cercle quand une fonctionnalité est développée dans l’outil')} · <span id="cfgtot">${tot[0]}/${tot[1]}</span> ${L('built','développées')}</span></div></div>
+ return `<div class="page-h"><div><div class="cfgmenu"><button class="menuhint" data-a="drawer" title="${L('Open the menu','Ouvrir le menu')}">${icon('menu','sm')}${L('Menu','Menu')}</button></div><h1>${L('Configuration','Configuration')}</h1><span class="sub">${L('Visible features by module · tick the circle when a feature is built in the tool','Fonctionnalités visibles par module · cochez le cercle quand une fonctionnalité est développée dans l’outil')} · <span id="cfgtot">${tot[0]}/${tot[1]}</span> ${L('built','développées')}</span></div></div>
  <div class="boardwrap"><div class="board cfgboard">${cols}</div></div>`;
 }
 function vList(ent){
