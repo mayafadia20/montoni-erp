@@ -26,9 +26,19 @@ Visionneuse **BIM 5D fédérée** produite par l'outil pyRevit « Export 5D féd
 - **Importer un export** : le bouton « Importer 5D fédéré » de la vue Estimation ouvre un fichier `*_BIM5D.html` produit par pyRevit. Le fichier est habillé aux couleurs de l'ERP à la volée (sans mot de passe interne : le portail est déjà protégé) et conservé dans le navigateur (IndexedDB, comme les versions de relevé de quantités), donc disponible après rechargement sur le même poste, mais pas sur un autre poste ni pour un collègue. « Retirer » l'efface du navigateur.
 - Pour rendre un export permanent et partagé : déposer le fichier `*_BIM5D.html` dans `estimation/` (habillé par le script de construction) et ajouter une entrée au tableau `EST_EXPORTS` d'`index.html`.
 
+## Module Approvisionnement
+
+Liste d'achats consolidée pour tous les projets : chaque ligne est un article (famille Revit : type) avec sa quantité principale, le nombre d'éléments et la répartition par projet.
+
+- **Filtres** : un bouton « Projets » et un bouton « Catégories » ouvrent une liste à cocher (vide = tout). Une recherche filtre les articles ; les colonnes se trient en cliquant sur l'en-tête.
+- **Source par projet** : la dernière version de relevé de quantités enregistrée depuis la visionneuse quand il y en a une (donc avec les sous-projets et exclusions du scénario), sinon l'export complet avec les réglages par défaut (sous-projets QA non comptés). Les puces sous les filtres indiquent la source utilisée pour chaque projet. Les exports importés dans le navigateur sont inclus.
+- **Unité principale** : m² pour murs, planchers, plafonds, toits et panneaux de mur-rideau ; m pour tuyaux, conduits, chemins de câbles, meneaux et garde-corps ; m³ pour les fondations ; kg pour la charpente et les colonnes (sinon m ou nombre) ; nombre ailleurs. Les mêmes règles que la visionneuse.
+- **Exporter CSV** : la liste filtrée (quantité, unité, nombre, longueur, surface, volume, poids, répartition par projet).
+- Le décodage d'un export est fait une fois puis mis en cache dans le navigateur (IndexedDB `agg`), et refait quand l'export ou le relevé change.
+
 ## Module Configuration
 
-Tableau kanban de suivi du développement : une colonne par module (Opportunités, Estimation) et une étiquette par fonctionnalité visible, regroupées par écran. Le cercle de chaque étiquette se coche et devient vert quand la fonctionnalité est développée dans l'outil ; les compteurs et barres de progression se mettent à jour. Les coches sont mémorisées dans le navigateur (clé `mtn-config`). La liste des fonctionnalités est le tableau `FEATURES` d'`index.html`.
+Tableau kanban de suivi du développement : une colonne par module (Opportunités, Estimation, Approvisionnement) et une étiquette par fonctionnalité visible, regroupées par écran. Le cercle de chaque étiquette se coche et devient vert quand la fonctionnalité est développée dans l'outil ; les compteurs et barres de progression se mettent à jour. Les coches sont mémorisées dans le navigateur (clé `mtn-config`). La liste des fonctionnalités est le tableau `FEATURES` d'`index.html`.
 
 ## Accès et mot de passe
 

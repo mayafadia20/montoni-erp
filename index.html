@@ -434,6 +434,13 @@ html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
 .estframe iframe{flex:1;width:100%;border:0;background:#f7f9fc;min-height:0}
 
 
+/* Approvisionnement */
+.apsrc{display:flex;flex-wrap:wrap;gap:6px}
+.apdt td{padding:9px 18px;font-size:13px}
+.apdt .apper{display:flex;flex-wrap:wrap;gap:4px;max-width:420px}
+.apdt .apper .chip{height:22px;font-size:11.5px}
+.appop{max-height:min(420px,60vh);overflow:auto}
+.appop .pi{padding:6px 10px}.appop .pi input{margin:0 2px 0 0}.appop small{display:block;color:var(--ink-3);font-size:11px}
 /* Configuration: feature kanban */
 .cfgboard .col{flex:0 0 360px;max-height:none}
 .cfgh{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
@@ -548,6 +555,7 @@ const isMac=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const tipA=h=>`data-tip="${esc(h)}"`;
 
 const IC={
+ cart:'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.7L21 8H6M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm8 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
  cube:'M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5zM12 12l8.5-4.75M12 12L3.5 7.25M12 12v9.5',
  open:'M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5',
  home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -817,6 +825,7 @@ function renderView(anim){
   if(v==='pipeline') h=vPipeline();
   else if(v==='estimation') h=vEstimation();
   else if(v==='config') h=vConfig();
+  else if(v==='approv') h=vApprov();
   else if(v==='list') h=vList(p[0]);
   else if(v==='rec') h=vRecord(p[0],p[1]);
  }catch(err){ console.error(err); h=`<div class="panel"><div class="pb" style="padding-top:20px">${L('This view could not be displayed.','Cette vue n’a pas pu être affichée.')}</div></div>`; }
@@ -856,7 +865,7 @@ function renderNav(){
  const u=cur();
  const secs=[
   {h:'',i:[['pipeline','pipe',L('Pipeline','Pipeline')],['list:opportunities','opp',L('Opportunities','Opportunités'),openOf().length]]},
-  {h:L('Estimating','Estimation'),i:[['estimation','cube',L('Estimation','Estimation')]]},
+  {h:L('Estimating','Estimation'),i:[['estimation','cube',L('Estimation','Estimation')],['approv','cart',L('Procurement','Approvisionnement')]]},
   {h:L('Administration','Administration'),i:[['config','admin',L('Configuration','Configuration')]]}
  ];
  const k=navKey();
@@ -931,7 +940,7 @@ function openCmd(){ closePop(); const c=$('#cmd'); c.hidden=false; c.innerHTML=`
 function closeCmd(){ const c=$('#cmd'); c.hidden=true; c.innerHTML=''; }
 function drawCmd(q){
  q=q.trim().toLowerCase(); const items=[];
- const navs=[['pipeline',L('Pipeline','Pipeline'),'pipe'],['list:opportunities',L('Opportunities','Opportunités'),'opp'],['estimation',L('Estimation','Estimation'),'cube'],['config',L('Configuration','Configuration'),'admin']];
+ const navs=[['pipeline',L('Pipeline','Pipeline'),'pipe'],['list:opportunities',L('Opportunities','Opportunités'),'opp'],['estimation',L('Estimation','Estimation'),'cube'],['approv',L('Procurement','Approvisionnement'),'cart'],['config',L('Configuration','Configuration'),'admin']];
  const acts=[['newopp',L('New opportunity','Nouvelle opportunité'),'plus']];
  if(q.length>=1){
   const add=(ent,arr,lab,ic)=>arr.forEach(r=>{if((r.name+' '+r.id).toLowerCase().includes(q)) items.push({g:L('Records','Dossiers'),l:r.name,s:lab+' · '+r.id,ic,run:()=>go(`rec:${ent}:${r.id}`)});});
@@ -1095,15 +1104,18 @@ function skinBim5d(html){
  const i=html.lastIndexOf('</body>'); if(i<0) throw new Error('not-bim5d');
  return html.slice(0,i)+'<script id="mtn-skin-js">'+EST_SKIN_JS+'<\/script><script id="mtn-scn-js">'+EST_SCN_JS+'<\/script>'+html.slice(i);
 }
-async function parseBim5d(html){
+async function decodeBim5d(html){
  const m=/<script id="bim5d-gz" type="text\/plain">([^<]*)<\/script>/.exec(html); if(!m) return null;
  if(typeof DecompressionStream==='undefined') return null;
  const b64=m[1].trim(); const bin=atob(b64); const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
  const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
- const n=new DataView(buf).getUint32(0,true); const d=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));
+ const n=new DataView(buf).getUint32(0,true); return JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));
+}
+async function parseBim5d(html){
+ const d=await decodeBim5d(html); if(!d) return null;
  return {file:d.meta?.file||'',project:d.meta?.project||'',number:d.meta?.number||'',revit:d.meta?.revit||'',exported:d.meta?.exported||'',models:(d.models||[]).map(x=>x.code||x.label||'?'),elements:(d.elements||[]).length,worksets:(d.worksets||[]).length};
 }
-function estDb(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error('no-idb')); const r=indexedDB.open('mtn-erp',2); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('bim5d')) db.createObjectStore('bim5d',{keyPath:'id'}); if(!db.objectStoreNames.contains('mto')) db.createObjectStore('mto',{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function estDb(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error('no-idb')); const r=indexedDB.open('mtn-erp',3); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('bim5d')) db.createObjectStore('bim5d',{keyPath:'id'}); if(!db.objectStoreNames.contains('mto')) db.createObjectStore('mto',{keyPath:'id'}); if(!db.objectStoreNames.contains('agg')) db.createObjectStore('agg',{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 function estTx(mode,fn,store='bim5d'){ return estDb().then(db=>new Promise((res,rej)=>{ const t=db.transaction(store,mode); const q=fn(t.objectStore(store)); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); })); }
 let EST_IMPORTED=[]; const EST_URLS={};
 function estList(){ return EST_EXPORTS.concat(EST_IMPORTED); }
@@ -1198,6 +1210,102 @@ function panelMto(o){
  return panel(L('Saved estimate versions · material take-off','Versions d’estimation enregistrées · relevé de quantités'),mtable([[L('Version','Version')],[L('Name / note','Nom / note')],[L('5D input','Intrant 5D')],[L('Saved','Enregistrée le')],[L('By','Par')],[L('Elements counted','Éléments comptés'),'num'],['','num']],rows,L('No scenario saved yet. In Estimation, “Save this scenario” creates a version here.','Aucun scénario enregistré. Dans Estimation, « Enregistrer ce scénario » crée une version ici.')),'',true);
 }
 
+/* ---------- Approvisionnement : articles et quantités de tous les projets ---------- */
+const AP_MAIN_BIC={OST_Walls:'a',OST_Floors:'a',OST_Ceilings:'a',OST_Roofs:'a',OST_CurtainWallPanels:'a',OST_StructuralFoundation:'vol',OST_PipeCurves:'len',OST_DuctCurves:'len',OST_Conduit:'len',OST_CableTray:'len',OST_FlexPipeCurves:'len',OST_FlexDuctCurves:'len',OST_CurtainWallMullions:'len',OST_StairsRailing:'len',OST_StructuralFraming:'kg',OST_StructuralColumns:'kg'};
+const AP_MAIN_CAT={'Walls':'a','Floors':'a','Ceilings':'a','Roofs':'a','Curtain Panels':'a','Structural Foundations':'vol','Pipes':'len','Ducts':'len','Conduits':'len','Cable Trays':'len','Flex Pipes':'len','Flex Ducts':'len','Curtain Wall Mullions':'len','Railings':'len','Structural Framing':'kg','Structural Columns':'kg'};
+const AP_UNIT={n:'u',len:'m',a:'m²',vol:'m³',kg:'kg'}, AP_DEC={n:0,len:0,a:0,vol:1,kg:0};
+function apMainKey(it){ let k=(it.bic&&AP_MAIN_BIC[it.bic])||AP_MAIN_CAT[it.cat]||'n'; if(k==='kg'&&!it.kg) k=it.len?'len':'n'; return k; }
+const apNum=(n,d=0)=>new Intl.NumberFormat(loc(),{minimumFractionDigits:d,maximumFractionDigits:d}).format(n||0);
+const AP={proj:new Set(),cat:new Set(),q:'',sort:'cat',dir:1,loading:false,status:{}};
+const AP_CACHE={};
+function apLatestMto(x){ const l=MTO.filter(r=>r.src===x.id); return l.length?l[l.length-1]:null; }
+function apKey(x){ const m=apLatestMto(x); return x.id+'|'+(x.exported||'')+'|'+(m?m.id:''); }
+function apAdd(map,cat,bic,fam,type,e){
+ const item=`${fam||''} : ${type||''}`; const k=cat+'|'+item;
+ let it=map.get(k); if(!it){ it={cat,bic:bic||'',item,n:0,len:0,a:0,vol:0,kg:0}; map.set(k,it); }
+ it.n++; it.len+=+e.len||0; it.a+=+e.a||0; it.vol+=+e.vol||0; it.kg+=+e.kg||0;
+}
+function apFromData(d){
+ const qa=new Set((d.worksets||[]).filter(w=>w.qa).map(w=>w.m+'|'+w.name)); const map=new Map();
+ for(const e of d.elements||[]){ if(qa.has(e.m+'|'+e.ws)) continue; apAdd(map,e.cat||'',e.bic,e.fam,e.type,e); }
+ return [...map.values()];
+}
+function apCsvLine(line){ const out=[]; let cur='',q=false; for(let i=0;i<line.length;i++){ const c=line[i]; if(q){ if(c==='"'){ if(line[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; } else if(c==='"') q=true; else if(c===';'){ out.push(cur); cur=''; } else cur+=c; } out.push(cur); return out; }
+function apFromCsv(csv){
+ const lines=(csv||'').split(/\r?\n/).filter(l=>l.length); if(lines.length<2) return [];
+ const h=apCsvLine(lines[0]); const ix=n=>h.indexOf(n); const iC=ix('Categorie'),iF=ix('Famille'),iT=ix('Type'),iL=ix('Longueur_m'),iA=ix('Surface_m2'),iV=ix('Volume_m3'),iK=ix('Poids_kg');
+ const num=v=>parseFloat(String(v||'').replace(',','.'))||0; const map=new Map();
+ for(let i=1;i<lines.length;i++){ const f=apCsvLine(lines[i]); apAdd(map,f[iC]||'',null,f[iF],f[iT],{len:num(f[iL]),a:num(f[iA]),vol:num(f[iV]),kg:num(f[iK])}); }
+ return [...map.values()];
+}
+function apFetch(url){ return fetch(url).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); }).catch(()=>new Promise((res,rej)=>{ const x=new XMLHttpRequest(); x.open('GET',url); x.onload=()=>x.responseText?res(x.responseText):rej(new Error('empty')); x.onerror=()=>rej(new Error('xhr')); x.send(); })); }
+async function apItemsFor(x){
+ const key=apKey(x); if(AP_CACHE[x.id]&&AP_CACHE[x.id].key===key) return AP_CACHE[x.id];
+ try{ const c=await estTx('readonly',st=>st.get(x.id),'agg'); if(c&&c.key===key){ AP_CACHE[x.id]=c; return c; } }catch(e){}
+ const m=apLatestMto(x); let res;
+ if(m) res={id:x.id,key,source:'mto',v:m.v,note:m.note,items:apFromCsv(m.csv)};
+ else { const html=x.imported?x.html:await apFetch(x.path); const d=await decodeBim5d(html); if(!d) throw new Error('decode'); res={id:x.id,key,source:'export',items:apFromData(d)}; }
+ AP_CACHE[x.id]=res; try{ await estTx('readwrite',st=>st.put(res),'agg'); }catch(e){}
+ return res;
+}
+let AP_RUN=0;
+async function apLoad(){
+ if(AP.loading) return; AP.loading=true; const run=++AP_RUN;
+ for(const x of estList()){
+  if(run!==AP_RUN) return;
+  if(AP_CACHE[x.id]&&AP_CACHE[x.id].key===apKey(x)) continue;
+  AP.status[x.id]='loading'; if(S.v==='approv') renderView(false);
+  try{ await apItemsFor(x); AP.status[x.id]='ok'; }catch(e){ AP.status[x.id]='error'; }
+  if(S.v==='approv') renderView(false);
+ }
+ AP.loading=false; if(S.v==='approv') renderView(false);
+}
+function apProjName(x){ const o=x.opp&&oppOfId(x.opp); return o?o.name:(x.project||x.file); }
+function apRows(){
+ const srcs=estList().filter(x=>!AP.proj.size||AP.proj.has(x.id));
+ const map=new Map();
+ for(const x of srcs){ const c=AP_CACHE[x.id]; if(!c||c.key!==apKey(x)) continue;
+  for(const it of c.items){ const k=it.cat+'|'+it.item; let r=map.get(k); if(!r){ r={cat:it.cat,bic:it.bic,item:it.item,n:0,len:0,a:0,vol:0,kg:0,per:[]}; map.set(k,r); }
+   r.n+=it.n; r.len+=it.len; r.a+=it.a; r.vol+=it.vol; r.kg+=it.kg; if(!r.bic&&it.bic) r.bic=it.bic; r.per.push({x,it}); } }
+ let rows=[...map.values()];
+ if(AP.cat.size) rows=rows.filter(r=>AP.cat.has(r.cat));
+ if(AP.q){ const q=AP.q.toLowerCase(); rows=rows.filter(r=>(r.cat+' '+r.item).toLowerCase().includes(q)); }
+ rows.forEach(r=>{ r.k=apMainKey(r); r.qty=r.k==='n'?r.n:r[r.k]; });
+ const d=AP.dir; rows.sort((a,b)=>AP.sort==='qty'?d*(b.qty-a.qty)||a.item.localeCompare(b.item):AP.sort==='n'?d*(b.n-a.n)||a.item.localeCompare(b.item):AP.sort==='item'?d*a.item.localeCompare(b.item):d*(a.cat.localeCompare(b.cat)||a.item.localeCompare(b.item)));
+ return rows;
+}
+function apCats(){ const set=new Set(); for(const x of estList()){ const c=AP_CACHE[x.id]; if(c) c.items.forEach(it=>set.add(it.cat)); } return [...set].sort((a,b)=>a.localeCompare(b)); }
+function apFilterPop(anchor,k){
+ const list=k==='proj'?estList().map(x=>[x.id,apProjName(x),x.file]):apCats().map(c=>[c,c,'']);
+ const set=AP[k];
+ openPop(anchor,`<h6>${k==='proj'?L('Projects','Projets'):L('Categories','Catégories')}</h6><div class="appop">${list.map(([v,lab,sub])=>`<label class="pi"><input type="checkbox" data-a="apchk" data-k="${k}" data-v="${esc(v)}" ${set.has(v)?'checked':''}><span>${esc(lab)}${sub?`<small>${esc(sub)}</small>`:''}</span></label>`).join('')||`<p class="hint" style="padding:6px 10px">${L('Nothing yet','Rien pour l’instant')}</p>`}</div><hr><button class="pi" data-a="apall" data-k="${k}">${icon('check')}<span>${L('All','Tous')}</span></button>`);
+}
+function apCsv(){
+ const rows=apRows(); const q=s=>{ s=String(s??''); return /[;"\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
+ const lines=[['Categorie','Article','Quantite','Unite','Nb','Longueur_m','Surface_m2','Volume_m3','Poids_kg','Projets'].join(';')];
+ const num=n=>String(Math.round((n||0)*1000)/1000).replace('.',',');
+ rows.forEach(r=>lines.push([r.cat,r.item,num(r.qty),AP_UNIT[r.k],r.n,num(r.len),num(r.a),num(r.vol),num(r.kg),r.per.map(p=>`${apProjName(p.x)}: ${apNum(p.it[r.k==='n'?'n':r.k],AP_DEC[r.k])} ${AP_UNIT[r.k]}`).join(' | ')].map(q).join(';')));
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'})); a.download='Approvisionnement.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+function vApprov(){
+ const srcs=estList(); const stale=srcs.some(x=>!AP_CACHE[x.id]||AP_CACHE[x.id].key!==apKey(x));
+ if(stale&&!AP.loading) setTimeout(apLoad,0);
+ const rows=apRows(); const cats=apCats();
+ const projLab=AP.proj.size?`${AP.proj.size}/${srcs.length}`:L('All','Tous'); const catLab=AP.cat.size?`${AP.cat.size}/${cats.length}`:L('All','Toutes');
+ const srcNote=srcs.map(x=>{ const c=AP_CACHE[x.id], st=AP.status[x.id]; const lab=esc(apProjName(x));
+  if(c&&c.key===apKey(x)) return `<span class="chip ${c.source==='mto'?'acc':''}" title="${esc(x.file)}">${lab} · ${c.source==='mto'?L('take-off v','relevé v')+c.v:L('full export','export complet')}</span>`;
+  return `<span class="chip" title="${esc(x.file)}">${lab} · ${st==='error'?L('unreadable','illisible'):L('computing…','calcul…')}</span>`; }).join(' ');
+ const sortBtn=(k,lab,cls='')=>`<th class="${cls}"><button data-a="apsort" data-k="${k}">${lab}${AP.sort===k?(AP.dir===1?' ↑':' ↓'):''}</button></th>`;
+ const tr=rows.map(r=>`<tr><td>${esc(r.cat)}</td><td>${esc(r.item)}</td><td class="num"><b>${apNum(r.qty,AP_DEC[r.k])}</b> <span class="muted">${AP_UNIT[r.k]}</span></td><td class="num">${apNum(r.n)}</td><td class="apper">${r.per.map(p=>`<span class="chip" title="${esc(p.x.file)}">${esc(apProjName(p.x))} · ${apNum(p.it[r.k==='n'?'n':r.k],AP_DEC[r.k])} ${AP_UNIT[r.k]}</span>`).join(' ')}</td></tr>`);
+ const tot=rows.reduce((a,r)=>a+r.n,0);
+ return `<div class="page-h"><div><h1>${L('Procurement','Approvisionnement')}</h1><span class="sub">${L('Items and quantities to buy, all projects together','Articles et quantités à acheter, tous projets confondus')} · ${apNum(rows.length)} ${L('items','articles')} · ${apNum(tot)} ${L('elements','éléments')}</span></div>
+  <div class="actions"><button class="btn" data-a="apcsv">${icon('out','sm')}${L('Export CSV','Exporter CSV')}</button></div></div>
+ <div class="toolbar"><button class="btn" data-a="apfilter" data-k="proj">${icon('cube','sm')}${L('Projects','Projets')} · ${projLab} ▾</button><button class="btn" data-a="apfilter" data-k="cat">${icon('folder','sm')}${L('Categories','Catégories')} · ${catLab} ▾</button><div class="searchf">${icon('search','sm')}<input class="field" id="apq" type="search" value="${esc(AP.q)}" placeholder="${L('Search an item','Rechercher un article')}" aria-label="${L('Search','Rechercher')}"></div>${AP.proj.size||AP.cat.size||AP.q?`<button class="btn sm" data-a="apreset">${L('Clear filters','Effacer les filtres')}</button>`:''}</div>
+ <div class="apsrc">${srcNote}</div>
+ <section class="panel" style="overflow:hidden"><div class="tscroll"><table class="dt apdt"><thead><tr>${sortBtn('cat',L('Category','Catégorie'))}${sortBtn('item',L('Item (family : type)','Article (famille : type)'))}${sortBtn('qty',L('Quantity','Quantité'),'num')}${sortBtn('n',L('Count','Nb'),'num')}<th>${L('By project','Par projet')}</th></tr></thead><tbody>${tr.join('')||`<tr><td colspan="5" class="empty">${AP.loading||stale?L('Computing quantities…','Calcul des quantités…'):L('No item for these filters.','Aucun article pour ces filtres.')}</td></tr>`}</tbody></table></div></section>
+ ${note(L('Quantities come from the federated 5D exports: the latest saved take-off version of a project when there is one, otherwise the full export with default settings (QA worksets not counted). Main quantity per category: m² for walls, floors, ceilings, roofs and curtain panels; m for pipes, ducts, conduits, mullions and railings; m³ for foundations; kg for structural framing and columns; count elsewhere.','Les quantités viennent des exports 5D fédérés : la dernière version de relevé enregistrée d’un projet quand il y en a une, sinon l’export complet avec les réglages par défaut (sous-projets QA non comptés). Quantité principale par catégorie : m² pour murs, planchers, plafonds, toits et panneaux de mur-rideau ; m pour tuyaux, conduits, meneaux et garde-corps ; m³ pour les fondations ; kg pour la charpente et les colonnes ; nombre ailleurs.'))}`;
+}
+
 function vEstimation(){
  const all=estList(); if(S.est>=all.length) S.est=0; const e=all[S.est]||all[0]; if(S.estScn&&S.estScn.src!==e.id) S.estScn=null; const url=(S.estScn&&S.estScn.url)||estUrl(e);
  const opts=all.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}${x.imported?' · '+L('imported','importé'):''}${x.opp&&oppOfId(x.opp)?' · '+esc(oppOfId(x.opp).name):''}</option>`).join('');
@@ -1275,6 +1383,14 @@ const FEATURES=[
    ['est.x.scn','Save this scenario as an estimate version','Enregistrer ce scénario comme version d’estimation'],
    ['est.x.imp','Import a federated 5D export','Importer un export 5D fédéré'],
    ['est.x.csv','CSV export (visible / all)','Extraction CSV (visibles / tout)']]}
+ ]},
+ {m:'ap',t:['Procurement','Approvisionnement'],ic:'cart',g:[
+  {h:['List','Liste'],i:[
+   ['ap.list','Items and quantities across all projects','Articles et quantités de tous les projets'],
+   ['ap.filters','Project and category filters','Filtres par projet et par catégorie'],
+   ['ap.search','Item search and sortable columns','Recherche d’article et colonnes triables'],
+   ['ap.src','Source per project: latest take-off or full export','Source par projet : dernier relevé ou export complet'],
+   ['ap.csv','CSV export of the list','Export CSV de la liste']]}
  ]}
 ];
 let CFG={}; try{ CFG=JSON.parse(localStorage.getItem('mtn-config')||'{}')||{}; }catch(e){ CFG={}; }
@@ -1507,6 +1623,12 @@ const ACT={
  lock:()=>{ if(window.__GATE_LOCK) window.__GATE_LOCK(); },
  cfg:(d,el)=>{ CFG[d.id]=el.checked; cfgSave(); const card=el.closest('.cfgcard'); if(card) card.classList.toggle('done',el.checked); const col=el.closest('.cfgcol'); const mod=FEATURES.find(m=>m.g.some(g=>g.i.some(([id])=>id===d.id))); if(col&&mod){ const [dn,n]=cfgCount(mod); const c=col.querySelector('.cnt'); c.textContent=`${dn}/${n}`; c.classList.toggle('ok',dn===n); const b=col.querySelector('.pbar i'); b.style.width=(n?Math.round(dn/n*100):0)+'%'; b.style.background=dn===n?'var(--ok-dot)':'var(--s3)'; } const st=$('#cfgtot'); if(st){ const t=FEATURES.map(cfgCount).reduce((a,[x,y])=>[a[0]+x,a[1]+y],[0,0]); st.textContent=`${t[0]}/${t[1]}`; } },
  estdel:d=>{ estRemove(d.id); },
+ apfilter:(d,el)=>{ apFilterPop(el,d.k); },
+ apchk:(d,el)=>{ const set=AP[d.k]; if(el.checked) set.add(d.v); else set.delete(d.v); renderView(false); },
+ apall:d=>{ AP[d.k].clear(); closePop(); renderView(false); },
+ apreset:()=>{ AP.proj.clear(); AP.cat.clear(); AP.q=''; renderView(false); },
+ apsort:d=>{ if(AP.sort===d.k) AP.dir=-AP.dir; else { AP.sort=d.k; AP.dir=1; } renderView(false); },
+ apcsv:()=>apCsv(),
  estopen:d=>{ const i=estIndex(d.id); if(i<0) return; S.est=i; S.estScn=null; go('estimation'); },
  estscnoff:()=>{ S.estScn=null; renderView(false); },
  mtoopen:d=>{ mtoOpen(d.id); },
@@ -1573,6 +1695,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
  if(e.target.id==='lq'){const ent=e.target.dataset.ent; LS[ent].q=e.target.value; drawTable(ent);}
  if(e.target.id==='cq') drawCmd(e.target.value);
+ if(e.target.id==='apq'){ AP.q=e.target.value; clearTimeout(AP._t); AP._t=setTimeout(()=>{ const a=document.activeElement, pos=a&&a.id==='apq'?a.selectionStart:null; renderView(false); const q=$('#apq'); if(q&&pos!=null){ q.focus(); q.setSelectionRange(pos,pos); } },180); }
 });
 document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault(); $('#cmd').hidden?openCmd():closeCmd(); return;}
