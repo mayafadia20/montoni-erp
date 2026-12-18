@@ -1622,5 +1622,47 @@ renderHidden();
 window.__bim = { S, E, D, ebox: () => ebox, hideElem, setHidden, MES, setMeasure, edgesOf, measurePoint, pickHit, pos: () => pos, tri: k => tCount[k] + gCount[k], gtri: k => gCount[k], startSection, applySection, handles, get SEC() { return SEC; }, update, toggleElem, showProps, paint, fitTo, camera, controls, state };
 </script>
 <script>window.__BIM5D_HTML = '<!doctype html>\n' + document.documentElement.outerHTML;</script>
+<script id="mtn-scn-js">(function(){
+ /* Montoni ERP : « Enregistrer ce scénario » → relevé de quantités (material take-off) envoyé au portail */
+ var embedded = (function(){ try { return window.parent && window.parent !== window; } catch (e) { return false; } })();
+ if (!embedded) return;
+ var tries = 0;
+ var iv = setInterval(function(){
+  var B = window.__bim, btn = document.getElementById('btnSaveScn');
+  if (!B || !btn) { if (++tries > 4000) clearInterval(iv); return; }
+  clearInterval(iv);
+  btn.textContent = 'Enregistrer ce scénario';
+  btn.title = 'Enregistre un relevé de quantités (material take-off) avec les réglages actuels dans la fiche d’opportunité du portail';
+  var note = btn.parentElement && btn.parentElement.querySelector('.note');
+  if (note) note.textContent = 'Crée une version de relevé de quantités (material take-off) avec les réglages actuels (sous-projets affichés / comptés, exclusions). Elle apparaît dans l’onglet Estimation de l’opportunité, dans le module Opportunités.';
+  btn.onclick = function(){
+   var S = B.S, E = B.E, D = B.D, st = B.state, M = D.models || [];
+   var counted = function(e){ return !!S.wsCount[e._wk] && !S.exclIds.has(e._key); };
+   var visible = function(k){ return st[k] === 1 || st[k] === 3; };
+   var num = function(n){ return n ? String(Math.round(n * 1000) / 1000).replace('.', ',') : ''; };
+   var q = function(s){ s = String(s == null ? '' : s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+   var cols = ['Modele','Fichier','ElementId','IfcGUID','Categorie','Famille','Type','Niveau','Sous_projet','QA','Visible','Taille','Systeme','Code_assemblage','Description_assemblage','OmniClass_numero','OmniClass_titre','Longueur_m','Surface_m2','Volume_m3','Poids_kg','Poids_nominal_lb_pi'];
+   var lines = [cols.join(';')], models = {}, cats = {}, nC = 0, nV = 0;
+   var add = function(o, e){ o.n++; o.len += e.len || 0; o.a += e.a || 0; o.vol += e.vol || 0; o.kg += e.kg || 0; };
+   E.forEach(function(e, k){
+    if (!counted(e)) return;
+    nC++; var vis = visible(k); if (vis) nV++;
+    var m = M[e.m] || {}, code = m.code || String(e.m);
+    if (!models[code]) models[code] = { code: code, label: m.label || '', file: m.file || '', n: 0, len: 0, a: 0, vol: 0, kg: 0 };
+    add(models[code], e);
+    var ck = code + '|' + (e.cat || '');
+    if (!cats[ck]) cats[ck] = { model: code, cat: e.cat || '', n: 0, len: 0, a: 0, vol: 0, kg: 0 };
+    add(cats[ck], e);
+    lines.push([code, m.file || '', e.id, e.guid, e.cat, e.fam, e.type, e.level, e.ws, e._qa ? 'Oui' : 'Non', vis ? 'Oui' : 'Non',
+     e.size, e.sys, e.asm, e.asmd, e.omni, e.omnid, num(e.len), num(e.a), num(e.vol), num(e.kg), num(e.lbft)].map(q).join(';'));
+   });
+   var scenario = { wsShow: Object.assign({}, S.wsShow), wsCount: Object.assign({}, S.wsCount), exclIds: Array.from(S.exclIds), hidden: Array.from(S.hidden), hidEls: (S.hidEls || []).slice(), hideExcl: !!S.hideExcl };
+   var payload = { type: 'mtn-mto', file: D.meta.file, exported: D.meta.exported, revit: D.meta.revit, number: D.meta.number, scenario: scenario,
+    counted: nC, visible: nV, total: E.length, models: Object.values(models), cats: Object.values(cats), csv: lines.join('\r\n') };
+   try { window.parent.postMessage(payload, '*'); } catch (e) { alert('Impossible de joindre le portail : ' + e.message); }
+  };
+ }, 250);
+})();
+</script>
 </body>
 </html>

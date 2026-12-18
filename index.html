@@ -1043,6 +1043,48 @@ const EST_SKIN_JS=`
  }
 })();
 `;
+const EST_SCN_JS=String.raw`(function(){
+ /* Montoni ERP : « Enregistrer ce scénario » → relevé de quantités (material take-off) envoyé au portail */
+ var embedded = (function(){ try { return window.parent && window.parent !== window; } catch (e) { return false; } })();
+ if (!embedded) return;
+ var tries = 0;
+ var iv = setInterval(function(){
+  var B = window.__bim, btn = document.getElementById('btnSaveScn');
+  if (!B || !btn) { if (++tries > 4000) clearInterval(iv); return; }
+  clearInterval(iv);
+  btn.textContent = 'Enregistrer ce scénario';
+  btn.title = 'Enregistre un relevé de quantités (material take-off) avec les réglages actuels dans la fiche d’opportunité du portail';
+  var note = btn.parentElement && btn.parentElement.querySelector('.note');
+  if (note) note.textContent = 'Crée une version de relevé de quantités (material take-off) avec les réglages actuels (sous-projets affichés / comptés, exclusions). Elle apparaît dans l’onglet Estimation de l’opportunité, dans le module Opportunités.';
+  btn.onclick = function(){
+   var S = B.S, E = B.E, D = B.D, st = B.state, M = D.models || [];
+   var counted = function(e){ return !!S.wsCount[e._wk] && !S.exclIds.has(e._key); };
+   var visible = function(k){ return st[k] === 1 || st[k] === 3; };
+   var num = function(n){ return n ? String(Math.round(n * 1000) / 1000).replace('.', ',') : ''; };
+   var q = function(s){ s = String(s == null ? '' : s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+   var cols = ['Modele','Fichier','ElementId','IfcGUID','Categorie','Famille','Type','Niveau','Sous_projet','QA','Visible','Taille','Systeme','Code_assemblage','Description_assemblage','OmniClass_numero','OmniClass_titre','Longueur_m','Surface_m2','Volume_m3','Poids_kg','Poids_nominal_lb_pi'];
+   var lines = [cols.join(';')], models = {}, cats = {}, nC = 0, nV = 0;
+   var add = function(o, e){ o.n++; o.len += e.len || 0; o.a += e.a || 0; o.vol += e.vol || 0; o.kg += e.kg || 0; };
+   E.forEach(function(e, k){
+    if (!counted(e)) return;
+    nC++; var vis = visible(k); if (vis) nV++;
+    var m = M[e.m] || {}, code = m.code || String(e.m);
+    if (!models[code]) models[code] = { code: code, label: m.label || '', file: m.file || '', n: 0, len: 0, a: 0, vol: 0, kg: 0 };
+    add(models[code], e);
+    var ck = code + '|' + (e.cat || '');
+    if (!cats[ck]) cats[ck] = { model: code, cat: e.cat || '', n: 0, len: 0, a: 0, vol: 0, kg: 0 };
+    add(cats[ck], e);
+    lines.push([code, m.file || '', e.id, e.guid, e.cat, e.fam, e.type, e.level, e.ws, e._qa ? 'Oui' : 'Non', vis ? 'Oui' : 'Non',
+     e.size, e.sys, e.asm, e.asmd, e.omni, e.omnid, num(e.len), num(e.a), num(e.vol), num(e.kg), num(e.lbft)].map(q).join(';'));
+   });
+   var scenario = { wsShow: Object.assign({}, S.wsShow), wsCount: Object.assign({}, S.wsCount), exclIds: Array.from(S.exclIds), hidden: Array.from(S.hidden), hidEls: (S.hidEls || []).slice(), hideExcl: !!S.hideExcl };
+   var payload = { type: 'mtn-mto', file: D.meta.file, exported: D.meta.exported, revit: D.meta.revit, number: D.meta.number, scenario: scenario,
+    counted: nC, visible: nV, total: E.length, models: Object.values(models), cats: Object.values(cats), csv: lines.join('\r\n') };
+   try { window.parent.postMessage(payload, '*'); } catch (e) { alert('Impossible de joindre le portail : ' + e.message); }
+  };
+ }, 250);
+})();
+`;
 function skinBim5d(html){
  if(!/id="bim5d-gz"/.test(html)) throw new Error('not-bim5d');
  html=html.replace(/<link rel="icon"[^>]*>\s*/i,'');
@@ -1051,7 +1093,7 @@ function skinBim5d(html){
  const fonts='<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
  html=html.replace(/<\/head>/i,fonts+'<style id="mtn-skin">'+EST_SKIN_CSS+'</style></head>');
  const i=html.lastIndexOf('</body>'); if(i<0) throw new Error('not-bim5d');
- return html.slice(0,i)+'<script id="mtn-skin-js">'+EST_SKIN_JS+'<\/script>'+html.slice(i);
+ return html.slice(0,i)+'<script id="mtn-skin-js">'+EST_SKIN_JS+'<\/script><script id="mtn-scn-js">'+EST_SCN_JS+'<\/script>'+html.slice(i);
 }
 async function parseBim5d(html){
  const m=/<script id="bim5d-gz" type="text\/plain">([^<]*)<\/script>/.exec(html); if(!m) return null;
@@ -1061,37 +1103,108 @@ async function parseBim5d(html){
  const n=new DataView(buf).getUint32(0,true); const d=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));
  return {file:d.meta?.file||'',project:d.meta?.project||'',number:d.meta?.number||'',revit:d.meta?.revit||'',exported:d.meta?.exported||'',models:(d.models||[]).map(x=>x.code||x.label||'?'),elements:(d.elements||[]).length,worksets:(d.worksets||[]).length};
 }
-function estDb(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error('no-idb')); const r=indexedDB.open('mtn-erp',1); r.onupgradeneeded=()=>{ r.result.createObjectStore('bim5d',{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
-function estTx(mode,fn){ return estDb().then(db=>new Promise((res,rej)=>{ const t=db.transaction('bim5d',mode); const q=fn(t.objectStore('bim5d')); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); })); }
+function estDb(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error('no-idb')); const r=indexedDB.open('mtn-erp',2); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('bim5d')) db.createObjectStore('bim5d',{keyPath:'id'}); if(!db.objectStoreNames.contains('mto')) db.createObjectStore('mto',{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function estTx(mode,fn,store='bim5d'){ return estDb().then(db=>new Promise((res,rej)=>{ const t=db.transaction(store,mode); const q=fn(t.objectStore(store)); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); })); }
 let EST_IMPORTED=[]; const EST_URLS={};
 function estList(){ return EST_EXPORTS.concat(EST_IMPORTED); }
 function estUrl(x){ if(!x.imported) return x.path; if(!EST_URLS[x.id]) EST_URLS[x.id]=URL.createObjectURL(new Blob([x.html],{type:'text/html'})); return EST_URLS[x.id]; }
-estTx('readonly',st=>st.getAll()).then(rows=>{ EST_IMPORTED=(rows||[]).sort((a,b)=>a.added<b.added?-1:1).map(r=>Object.assign(r,{imported:true})); if(S.v==='estimation') renderView(false); }).catch(()=>{});
-async function estImport(file){
+estTx('readonly',st=>st.getAll()).then(rows=>{ EST_IMPORTED=(rows||[]).sort((a,b)=>a.added<b.added?-1:1).map(r=>Object.assign(r,{imported:true})); if(S.v==='estimation'||S.v==='rec') renderView(false); }).catch(()=>{});
+let MTO=[];
+estTx('readonly',st=>st.getAll(),'mto').then(rows=>{ MTO=(rows||[]).sort((a,b)=>a.saved<b.saved?-1:1); if(S.v==='rec') renderView(false); }).catch(()=>{});
+const oppOfId=id=>byId(OPPS,id);
+const estById=id=>estList().find(x=>x.id===id);
+const estIndex=id=>estList().findIndex(x=>x.id===id);
+async function estImport(file,opts={}){
  if(!file) return;
  let html; try{ html=await file.text(); }catch(e){ toast(L('Could not read the file','Impossible de lire le fichier')); return; }
  let skinned; try{ skinned=skinBim5d(html); }catch(e){ toast(L('This file is not a BIM 5D export (pyRevit “Export 5D fédéré”)','Ce fichier n’est pas un export BIM 5D (pyRevit « Export 5D fédéré »)')); return; }
  let meta=null; try{ meta=await parseBim5d(html); }catch(e){ meta=null; }
  const base=file.name.replace(/\.html?$/i,'').replace(/_BIM5D$/i,'');
- const rec={id:'imp-'+Date.now().toString(36),imported:true,file:meta?.file||base,project:meta?.project&&meta.project!=='NOM DU PROJET'?meta.project:base,number:meta?.number||'',revit:meta?.revit||'',exported:meta?.exported||'',models:meta?.models||[],elements:meta?.elements||0,worksets:meta?.worksets||0,added:new Date().toISOString(),size:file.size,html:skinned};
+ const rec={id:'imp-'+Date.now().toString(36),imported:true,file:meta?.file||base,project:meta?.project&&meta.project!=='NOM DU PROJET'?meta.project:base,number:meta?.number||'',revit:meta?.revit||'',exported:meta?.exported||'',models:meta?.models||[],elements:meta?.elements||0,worksets:meta?.worksets||0,added:new Date().toISOString(),size:file.size,html:skinned,opp:opts.opp||null,by:CUR};
  try{ await estTx('readwrite',st=>st.put(rec)); }catch(e){ toast(L('Import kept for this visit only (browser storage unavailable)','Import conservé pour cette visite seulement (stockage du navigateur indisponible)')); }
- EST_IMPORTED.push(rec); S.est=estList().length-1; renderView(false);
- toast(L('Export imported: ','Export importé : ')+rec.file);
+ EST_IMPORTED.push(rec); S.est=estList().length-1; S.estScn=null; renderView(false);
+ toast(L('5D input imported: ','Intrant 5D importé : ')+rec.file,'ok');
 }
 async function estRemove(id){
  const x=EST_IMPORTED.find(r=>r.id===id); if(!x) return;
  try{ await estTx('readwrite',st=>st.delete(id)); }catch(e){}
  if(EST_URLS[id]){ URL.revokeObjectURL(EST_URLS[id]); delete EST_URLS[id]; }
- EST_IMPORTED=EST_IMPORTED.filter(r=>r.id!==id); S.est=Math.min(S.est,estList().length-1); renderView(false);
+ EST_IMPORTED=EST_IMPORTED.filter(r=>r.id!==id); S.est=Math.max(0,Math.min(S.est,estList().length-1)); S.estScn=null; renderView(false);
  toast(L('Export removed from this browser','Export retiré de ce navigateur'));
 }
 
+/* ---------- relevés de quantités (material take-off) : scénarios enregistrés depuis la visionneuse ---------- */
+window.addEventListener('message',e=>{
+ const fr=$('#estfr'); if(!fr||e.source!==fr.contentWindow) return;
+ const m=e.data; if(!m||m.type!=='mtn-mto') return;
+ openSaveMto(m);
+});
+function openSaveMto(p){
+ const x=estList()[S.est]||{}; const pre=x.opp||(S.estScn&&S.estScn.opp)||'';
+ const opts=vOpps().map(o=>`<option value="${o.id}" ${o.id===pre?'selected':''}>${esc(o.name)}</option>`).join('');
+ modal(L('Save this scenario','Enregistrer ce scénario'),`<div class="form">
+  <p class="hint" style="margin:0 0 6px">${esc(p.file)} · ${new Intl.NumberFormat(loc()).format(p.counted)} ${L('elements counted','éléments comptés')} · ${new Intl.NumberFormat(loc()).format(p.visible)} ${L('visible','visibles')}</p>
+  <label>${L('Opportunity','Opportunité')}<select id="mto-o"><option value="">${L('Choose…','Choisir…')}</option>${opts}</select></label>
+  <label>${L('Name or note','Nom ou note')}<input type="text" id="mto-n" placeholder="${L('e.g. Base bid, option B…','ex. : Soumission de base, option B…')}"></label></div>`,
+ [cancel(),{l:L('Save','Enregistrer'),k:'primary',fn:()=>{
+  const opp=$('#mto-o').value; if(!opp){ toast(L('Choose an opportunity','Choisissez une opportunité'),'bad'); return false; }
+  const v=MTO.filter(r=>r.opp===opp).length+1;
+  const rec={id:'mto-'+Date.now().toString(36),opp,v,note:$('#mto-n').value.trim(),src:x.id||null,file:p.file,exported:p.exported||'',revit:p.revit||'',number:p.number||'',saved:new Date().toISOString(),by:CUR,counted:p.counted,visible:p.visible,total:p.total,models:p.models||[],cats:p.cats||[],scenario:p.scenario||{},csv:p.csv||''};
+  MTO.push(rec);
+  estTx('readwrite',st=>st.put(rec),'mto').catch(()=>toast(L('Saved for this visit only (browser storage unavailable)','Conservé pour cette visite seulement (stockage du navigateur indisponible)')));
+  if(x.imported&&!x.opp){ x.opp=opp; estTx('readwrite',st=>st.put(x)).catch(()=>{}); }
+  toast(`${L('Scenario saved','Scénario enregistré')} : v${v}${rec.note?' — '+esc(rec.note):''}`,'ok');
+  S.estScn={id:rec.id,src:x.id,opp,v,note:rec.note,url:null}; renderView(false);
+ }}]);
+}
+function scenarioHtml(html,scn){
+ const json=JSON.stringify(scn).replace(/</g,'\\u003c');
+ return html.replace(/(<script id="bim5d-scenario" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+}
+async function mtoOpen(id){
+ const r=MTO.find(m=>m.id===id); if(!r) return;
+ let x=estById(r.src)||estList().find(y=>y.file===r.file);
+ if(!x){ toast(L('The 5D input of this version is no longer available in this browser','L’intrant 5D de cette version n’est plus disponible dans ce navigateur'),'bad'); return; }
+ const scn=Object.assign({saved:fdt(r.saved),by:r.note||''},r.scenario||{});
+ let url=null;
+ try{
+  const html=x.imported?x.html:await (await fetch(x.path)).text();
+  url=URL.createObjectURL(new Blob([scenarioHtml(html,scn)],{type:'text/html'}));
+ }catch(e){ url=null; }
+ S.est=Math.max(0,estIndex(x.id)); S.estScn={id:r.id,src:x.id,opp:r.opp,v:r.v,note:r.note,url};
+ if(!url) toast(L('Scenario settings could not be applied; the input opens with its default settings','Les réglages du scénario n’ont pas pu être appliqués ; l’intrant s’ouvre avec ses réglages par défaut'));
+ go('estimation');
+}
+function mtoCsv(id){
+ const r=MTO.find(m=>m.id===id); if(!r) return;
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+r.csv],{type:'text/csv;charset=utf-8'}));
+ a.download=`${r.file}_MTO_v${r.v}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+function mtoDelete(id){
+ const r=MTO.find(m=>m.id===id); if(!r) return;
+ modal(L('Delete this version?','Supprimer cette version ?'),`<p class="hint">v${r.v}${r.note?' — '+esc(r.note):''} · ${esc(r.file)}</p>`,[cancel(),{l:L('Delete','Supprimer'),k:'danger',fn:()=>{
+  MTO=MTO.filter(m=>m.id!==id); estTx('readwrite',st=>st.delete(id),'mto').catch(()=>{}); if(S.estScn&&S.estScn.id===id) S.estScn=null; renderView(false); toast(L('Version deleted','Version supprimée'));
+ }}]);
+}
+const nfi=n=>new Intl.NumberFormat(loc()).format(n||0);
+function panelInputs(o){
+ const rows=EST_IMPORTED.filter(x=>x.opp===o.id).slice().reverse().map(x=>`<tr><td class="mono">${esc(x.file)}</td><td>${x.revit?'Revit '+esc(x.revit):'—'}</td><td style="white-space:nowrap">${esc(x.exported||'—')}</td><td>${esc((x.models||[]).join(', '))||'—'}</td><td class="num">${nfi(x.elements)}</td><td style="white-space:nowrap">${fd(x.added.slice(0,10))}</td><td>${x.by?who(x.by):'—'}</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-a="estopen" data-id="${x.id}">${icon('cube','sm')}${L('Open','Ouvrir')}</button> <button class="btn sm" data-a="estdel" data-id="${x.id}" title="${L('Remove from this browser','Retirer de ce navigateur')}">${L('Remove','Retirer')}</button></td></tr>`);
+ const btn=`<label class="btn sm primary" title="${L('Import a federated 5D export from Revit (pyRevit “Export 5D fédéré”)','Importer un export 5D fédéré sorti de Revit (pyRevit « Export 5D fédéré »)')}">${icon('in','sm')}${L('Import federated 5D','Importer 5D fédéré')}<input type="file" id="estfile-rec" data-opp="${o.id}" accept=".html,.htm,text/html" hidden></label>`;
+ return panel(L('Federated 5D inputs','Intrants 5D fédéré'),mtable([[L('File','Fichier')],[L('Revit','Revit')],[L('Exported','Exporté le')],[L('Models','Modèles')],[L('Elements','Éléments'),'num'],[L('Imported','Importé le')],[L('By','Par')],['','num']],rows,L('No 5D input imported for this opportunity yet.','Aucun intrant 5D importé pour cette opportunité.')),btn,true);
+}
+function panelMto(o){
+ const list=MTO.filter(m=>m.opp===o.id).slice().reverse();
+ const rows=list.map((m,i)=>`<tr><td style="white-space:nowrap">v${m.v} ${i===0?chip(L('Latest','Dernière'),'acc'):''}</td><td>${esc(m.note)||'<span class="muted">—</span>'}</td><td class="mono">${esc(m.file)}</td><td style="white-space:nowrap">${fdt(m.saved)}</td><td>${who(m.by)}</td><td class="num">${nfi(m.counted)}</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-a="mtoopen" data-id="${m.id}">${icon('cube','sm')}${L('Open','Ouvrir')}</button> <button class="btn sm" data-a="mtocsv" data-id="${m.id}">CSV</button> <button class="btn sm" data-a="mtodel" data-id="${m.id}" aria-label="${L('Delete','Supprimer')}">×</button></td></tr>`);
+ return panel(L('Saved estimate versions · material take-off','Versions d’estimation enregistrées · relevé de quantités'),mtable([[L('Version','Version')],[L('Name / note','Nom / note')],[L('5D input','Intrant 5D')],[L('Saved','Enregistrée le')],[L('By','Par')],[L('Elements counted','Éléments comptés'),'num'],['','num']],rows,L('No scenario saved yet. In Estimation, “Save this scenario” creates a version here.','Aucun scénario enregistré. Dans Estimation, « Enregistrer ce scénario » crée une version ici.')),'',true);
+}
+
 function vEstimation(){
- const all=estList(); if(S.est>=all.length) S.est=0; const e=all[S.est]||all[0]; const url=estUrl(e);
- const opts=all.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}${x.imported?' · '+L('imported','importé'):''}</option>`).join('');
+ const all=estList(); if(S.est>=all.length) S.est=0; const e=all[S.est]||all[0]; if(S.estScn&&S.estScn.src!==e.id) S.estScn=null; const url=(S.estScn&&S.estScn.url)||estUrl(e);
+ const opts=all.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}${x.imported?' · '+L('imported','importé'):''}${x.opp&&oppOfId(x.opp)?' · '+esc(oppOfId(x.opp).name):''}</option>`).join('');
  return `<div class="estbar"><button class="menuhint" data-a="drawer" title="${L('Open the menu','Ouvrir le menu')}">${icon('menu','sm')}${L('Menu','Menu')}</button><b>${L('Estimation','Estimation')}</b>
   <select class="field" id="estsel" aria-label="${L('Export','Export')}">${opts}</select>
-  <label class="btn sm" style="margin-left:auto" title="${L('Import a BIM 5D file exported from Revit (pyRevit “Export 5D fédéré”). It stays in this browser only.','Importer un fichier BIM 5D exporté depuis Revit (pyRevit « Export 5D fédéré »). Il reste dans ce navigateur seulement.')}">${icon('in','sm')}${L('Import an export','Importer un export')}<input type="file" id="estfile" accept=".html,.htm,text/html" hidden></label>
+  ${S.estScn?`<span class="chip acc" title="${L('Scenario applied to the input','Scénario appliqué à l’intrant')}">${L('Scenario','Scénario')} v${S.estScn.v}${S.estScn.note?' — '+esc(S.estScn.note):''}</span><button class="btn sm" data-a="estscnoff" title="${L('Back to the input’s default settings','Revenir aux réglages par défaut de l’intrant')}">×</button>`:''}
+  <label class="btn sm" style="margin-left:auto" title="${L('Import a BIM 5D file exported from Revit (pyRevit “Export 5D fédéré”). It stays in this browser only.','Importer un fichier BIM 5D exporté depuis Revit (pyRevit « Export 5D fédéré »). Il reste dans ce navigateur seulement.')}">${icon('in','sm')}${L('Import federated 5D','Importer 5D fédéré')}<input type="file" id="estfile" accept=".html,.htm,text/html" hidden></label>
   ${e.imported?`<button class="btn sm" data-a="estdel" data-id="${e.id}" title="${L('Remove this import from this browser','Retirer cet import de ce navigateur')}">${icon('out','sm')}${L('Remove','Retirer')}</button>`:''}
   <a class="btn sm" href="${url}" target="_blank" rel="noopener">${icon('open','sm')}${L('Open in a new tab','Ouvrir dans un onglet')}</a></div>
  <section class="estframe"><iframe id="estfr" src="${url}" title="BIM 5D — ${esc(e.file)}" allowfullscreen></iframe></section>`;
@@ -1116,6 +1229,8 @@ const FEATURES=[
    ['opp.rec.gng','Bid decision (Go / No-Go)','Décision (Go / No-Go, soumissionner)'],
    ['opp.rec.add','Addenda and acknowledgement (tenders)','Addendas et accusé de réception (appels d’offres)'],
    ['opp.rec.est','Estimate versions','Versions d’estimation'],
+   ['opp.rec.5d','Import federated 5D inputs per opportunity','Import d’intrants 5D fédéré par opportunité'],
+   ['opp.rec.mto','Saved estimate versions (material take-off)','Versions d’estimation enregistrées (relevé de quantités)'],
    ['opp.rec.files','Files tab','Onglet Fichiers'],
    ['opp.rec.hist','History tab','Onglet Historique']]},
   {h:['Actions','Actions'],i:[
@@ -1157,7 +1272,8 @@ const FEATURES=[
    ['est.q.excl','Element exclusions and restore all','Exclusions d’éléments et tout réintégrer'],
    ['est.q.panel','Collapsible quantities panel','Panneau des quantités repliable']]},
   {h:['Share and extract','Partager et extraire'],i:[
-   ['est.x.scn','Save a copy with the scenario','Enregistrer une copie avec le scénario'],
+   ['est.x.scn','Save this scenario as an estimate version','Enregistrer ce scénario comme version d’estimation'],
+   ['est.x.imp','Import a federated 5D export','Importer un export 5D fédéré'],
    ['est.x.csv','CSV export (visible / all)','Extraction CSV (visibles / tout)']]}
  ]}
 ];
@@ -1314,7 +1430,8 @@ function tabAddenda(o){
  const rows=o.addenda.map((a,i)=>`<tr><td class="num" style="width:40px">${a.n}</td><td style="white-space:nowrap">${fd(a.date)}</td><td>${esc(tx(a.sum))}</td><td><label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" ${a.ack?'checked':''} data-a="ack" data-o="${o.id}" data-i="${i}" style="accent-color:var(--accent);width:16px;height:16px"> ${a.ack?`<span class="muted">${esc(uname(a.by))}</span>`:L('Acknowledge','Prendre en compte')}</label></td></tr>`);
  return panel(L('Addenda','Addendas'),mtable([['#','num'],[L('Issued','Émis')],[L('Summary','Résumé')],[L('Acknowledged','Pris en compte')]],rows,L('No addenda issued.','Aucun addenda émis.')),`<button class="btn sm" data-a="newadd" data-id="${o.id}">${icon('plus','sm')} ${L('Addendum','Addenda')}</button>`,true);
 }
-function tabEstimate(o){
+function tabEstimate(o){ return `<div class="stack">${panelInputs(o)}${panelMto(o)}${tabEstimateXls(o)}</div>`; }
+function tabEstimateXls(o){
  const det=fls('estdetail')!=='hidden';
  const curE=o.est[o.est.length-1];
  const rows=o.est.slice().reverse().map((e,i)=>`<tr><td>v${e.v} ${i===0?chip(L('Current','Courante'),'acc'):''}</td><td class="mono">${esc(e.file)}</td><td>${who(e.by)}</td><td>${fd(e.date)}</td><td class="num">${money(e.total)}</td></tr>`);
@@ -1390,6 +1507,11 @@ const ACT={
  lock:()=>{ if(window.__GATE_LOCK) window.__GATE_LOCK(); },
  cfg:(d,el)=>{ CFG[d.id]=el.checked; cfgSave(); const card=el.closest('.cfgcard'); if(card) card.classList.toggle('done',el.checked); const col=el.closest('.cfgcol'); const mod=FEATURES.find(m=>m.g.some(g=>g.i.some(([id])=>id===d.id))); if(col&&mod){ const [dn,n]=cfgCount(mod); const c=col.querySelector('.cnt'); c.textContent=`${dn}/${n}`; c.classList.toggle('ok',dn===n); const b=col.querySelector('.pbar i'); b.style.width=(n?Math.round(dn/n*100):0)+'%'; b.style.background=dn===n?'var(--ok-dot)':'var(--s3)'; } const st=$('#cfgtot'); if(st){ const t=FEATURES.map(cfgCount).reduce((a,[x,y])=>[a[0]+x,a[1]+y],[0,0]); st.textContent=`${t[0]}/${t[1]}`; } },
  estdel:d=>{ estRemove(d.id); },
+ estopen:d=>{ const i=estIndex(d.id); if(i<0) return; S.est=i; S.estScn=null; go('estimation'); },
+ estscnoff:()=>{ S.estScn=null; renderView(false); },
+ mtoopen:d=>{ mtoOpen(d.id); },
+ mtocsv:d=>{ mtoCsv(d.id); },
+ mtodel:d=>{ mtoDelete(d.id); },
  cmd:()=>openCmd(),
  cmdrun:d=>{const it=CMD[+d.i]; closeCmd(); if(it) it.run();},
  tab:d=>{S.tab=d.t; S.gngEdit=false; renderView(false); const tb=$('#tabbody'); if(tb) animIn(tb); const on=document.querySelector('.tabs .on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'nearest'});},
@@ -1445,6 +1567,7 @@ document.addEventListener('change',e=>{
  if(el.id==='pdiv'){PIPE.div=el.value; flip(()=>renderView(false)); return;}
  if(el.id==='estsel'){S.est=+el.value; renderView(false); return;}
  if(el.id==='estfile'){ const f=el.files&&el.files[0]; el.value=''; estImport(f); return; }
+ if(el.id==='estfile-rec'){ const f=el.files&&el.files[0]; const opp=el.dataset.opp; el.value=''; estImport(f,{opp}); return; }
  const c=el.closest('[data-ch]'); if(c&&CH[c.dataset.ch]) CH[c.dataset.ch](c);
 });
 document.addEventListener('input',e=>{
@@ -1480,7 +1603,7 @@ document.addEventListener('dragend',()=>{dragId=null; clearDrag();});
 
 document.documentElement.lang=lang==='fr'?'fr-CA':'en-CA';
 render(true);
-window.MTNERP={go,ACT,S,OPPS,setUser:id=>{CUR=id;render(false);},setLang};
+window.MTNERP={go,ACT,S,OPPS,setUser:id=>{CUR=id;render(false);},setLang,estImport,imports:()=>EST_IMPORTED,mto:()=>MTO};
 })();
 </script>
 </body>
