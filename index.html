@@ -397,6 +397,19 @@ table.dt{width:100%;border-collapse:collapse;font-size:13.5px}
 .pbar i{display:block;height:100%;background:var(--s1);border-radius:3px}
 .panel>header{flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* Estimation (BIM 5D) */
+.estgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.estcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;color:var(--ink);font:inherit;transition:border-color .18s,box-shadow .18s,background .18s}
+.estcard:hover{border-color:var(--line-2);box-shadow:var(--shadow-sm)}
+.estcard.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.estcard-h{display:flex;align-items:center;gap:8px;font-size:14px}.estcard-h .ic{color:var(--accent)}
+.estcard-f{font-family:var(--fm);font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.estcard-m{display:flex;gap:6px;flex-wrap:wrap}
+.estframe{display:flex;flex-direction:column;overflow:hidden;min-height:560px;height:calc(100vh - 332px)}
+.estframe-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.estframe iframe{flex:1;width:100%;border:0;background:#f7f9fc;min-height:0}
+@media (max-width:900px){.estframe{height:auto;min-height:70vh}}
+
 </style>
 </head>
 <body>
@@ -442,6 +455,8 @@ const isMac=/Mac|iPhone|iPad/.test(navigator.platform||'');
 const tipA=h=>`data-tip="${esc(h)}"`;
 
 const IC={
+ cube:'M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5zM12 12l8.5-4.75M12 12L3.5 7.25M12 12v9.5',
+ open:'M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5',
  home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
  pipe:'M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z',
  tasks:'M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11',
@@ -691,7 +706,12 @@ OPPS.forEach(o=>{
 let SEQ={opp:41,lead:119,prj:4,t:100,k:100};
 
 /* ---------- state + rendering ---------- */
-const S={v:'pipeline',p:[],tab:'ov'};
+const S={v:'pipeline',p:[],tab:'ov',est:0};
+/* Exports BIM 5D fédérés (outil pyRevit « Export 5D fédéré ») : un fichier autonome par export, dossier estimation/ */
+const EST_EXPORTS=[
+ {id:'PRJ_25-0190_BAT_R24',file:'20260421_PRJ 25-0190_BAT_R24',project:'PRJ 25-0190 · Bâtiment',number:'1234-12',revit:'2024',exported:'2026-12-08 17:17',models:['MO','SITE'],elements:1188,worksets:2,path:'estimation/PRJ_25-0190_BAT_R24.html'},
+ {id:'CCLV_PH2_GP_FED_BAT_2A_R25',file:'QTO_CCLV_PH2_GP_FED_BAT_2A_R25',project:'CCLV Phase 2 · Bâtiment 2A',number:'1234-12',revit:'2025',exported:'2026-11-25 15:18',models:['AR','EL','PI','SITE','VE','ST','PL'],elements:29604,worksets:42,path:'estimation/CCLV_PH2_GP_FED_BAT_2A_R25.html'}
+];
 const PIPE={path:'TEN',div:'all',mine:false};
 const LS={};
 let dragId=null;
@@ -702,6 +722,7 @@ function renderView(anim){
  try{
   const v=S.v,p=S.p;
   if(v==='pipeline') h=vPipeline();
+  else if(v==='estimation') h=vEstimation();
   else if(v==='list') h=vList(p[0]);
   else if(v==='rec') h=vRecord(p[0],p[1]);
  }catch(err){ console.error(err); h=`<div class="panel"><div class="pb" style="padding-top:20px">${L('This view could not be displayed.','Cette vue n’a pas pu être affichée.')}</div></div>`; }
@@ -740,7 +761,8 @@ function attentionItems(){
 function renderNav(){
  const u=cur();
  const secs=[
-  {h:'',i:[['pipeline','pipe',L('Pipeline','Pipeline')],['list:opportunities','opp',L('Opportunities','Opportunités'),openOf().length]]}
+  {h:'',i:[['pipeline','pipe',L('Pipeline','Pipeline')],['list:opportunities','opp',L('Opportunities','Opportunités'),openOf().length]]},
+  {h:L('Estimating','Estimation'),i:[['estimation','cube',L('Estimation','Estimation')]]}
  ];
  const k=navKey();
  $('#side').innerHTML=`<div class="brand"><span class="mark">M</span><span class="bn">Montoni</span><span class="env" title="${L('Demo data','Données de démonstration')}">${L('Demo','Démo')}</span></div>`+
@@ -813,7 +835,7 @@ function openCmd(){ closePop(); const c=$('#cmd'); c.hidden=false; c.innerHTML=`
 function closeCmd(){ const c=$('#cmd'); c.hidden=true; c.innerHTML=''; }
 function drawCmd(q){
  q=q.trim().toLowerCase(); const items=[];
- const navs=[['pipeline',L('Pipeline','Pipeline'),'pipe'],['list:opportunities',L('Opportunities','Opportunités'),'opp']];
+ const navs=[['pipeline',L('Pipeline','Pipeline'),'pipe'],['list:opportunities',L('Opportunities','Opportunités'),'opp'],['estimation',L('Estimation','Estimation'),'cube']];
  const acts=[['newopp',L('New opportunity','Nouvelle opportunité'),'plus']];
  if(q.length>=1){
   const add=(ent,arr,lab,ic)=>arr.forEach(r=>{if((r.name+' '+r.id).toLowerCase().includes(q)) items.push({g:L('Records','Dossiers'),l:r.name,s:lab+' · '+r.id,ic,run:()=>go(`rec:${ent}:${r.id}`)});});
@@ -893,6 +915,22 @@ const ENT={
   C('Close','Clôture',r=>r.close,r=>fd(r.close)),
   C('Owner','Responsable',r=>uname(r.owner),r=>who(r.owner))]}
 };
+
+function vEstimation(){
+ const e=EST_EXPORTS[S.est]||EST_EXPORTS[0];
+ const nf=n=>new Intl.NumberFormat(loc()).format(n);
+ const cards=EST_EXPORTS.map((x,i)=>`<button class="estcard ${i===S.est?'on':''}" data-a="estsel" data-i="${i}" aria-pressed="${i===S.est}">
+  <div class="estcard-h">${icon('cube','sm')}<b>${esc(x.project)}</b></div>
+  <div class="estcard-f">${esc(x.file)}</div>
+  <div class="estcard-m"><span class="tag">Revit ${x.revit}</span><span class="tag">${x.models.length} ${L('models','modèles')}</span><span class="tag">${nf(x.elements)} ${L('elements','éléments')}</span></div>
+  <div class="muted" style="font-size:12px">${L('Exported','Exporté le')} ${esc(x.exported)}</div>
+ </button>`).join('');
+ return `<div class="page-h"><div><h1>${L('Estimation','Estimation')}</h1><span class="sub">${L('Federated BIM 5D exports · quantities, QA sub-projects, measurements and CSV extraction','Exports BIM 5D fédérés · quantités, sous-projets QA, mesures et extraction CSV')}</span></div>
+  <div class="actions"><a class="btn" href="${e.path}" target="_blank" rel="noopener">${icon('open','sm')}${L('Open in a new tab','Ouvrir dans un onglet')}</a></div></div>
+ <div class="estgrid">${cards}</div>
+ <section class="panel estframe"><div class="estframe-h"><span class="chip">${icon('cube','sm')}${esc(e.file)}</span><span class="muted">Revit ${e.revit} · ${e.models.join(', ')} · ${nf(e.elements)} ${L('elements','éléments')} · ${e.worksets} ${L('worksets','sous-projets')}</span></div>
+  <iframe id="estfr" src="${e.path}" title="BIM 5D — ${esc(e.file)}" loading="eager" allowfullscreen></iframe></section>`;
+}
 function vList(ent){
  const cfg=ENT[ent]; const ls=LS[ent]||(LS[ent]={q:'',sort:null,dir:1,mine:false});
  return `<div class="page-h"><div><h1>${L(...cfg.t)}</h1></div><div class="actions">${ent==='opportunities'?`<button class="btn" data-a="go" data-v="pipeline">${icon('pipe','sm')}${L('Board','Tableau')}</button>`:''}${cfg.add?`<button class="btn primary" data-a="${cfg.add}">${icon('plus','sm')}${L('New','Nouveau')}</button>`:''}</div></div>
@@ -1107,6 +1145,7 @@ const ACT={
  usermenu:(d,el)=>userMenu(el),
  notif:(d,el)=>notifMenu(el),
  switchuser:d=>switchUser(d.u),
+ estsel:d=>{S.est=+d.i; renderView(false); animIn($('#view'));},
  cmd:()=>openCmd(),
  cmdrun:d=>{const it=CMD[+d.i]; closeCmd(); if(it) it.run();},
  tab:d=>{S.tab=d.t; S.gngEdit=false; renderView(false); const tb=$('#tabbody'); if(tb) animIn(tb); const on=document.querySelector('.tabs .on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'nearest'});},
