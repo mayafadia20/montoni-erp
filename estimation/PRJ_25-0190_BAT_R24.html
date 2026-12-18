@@ -144,13 +144,16 @@
   details.wsm tr.off td.nm { color: var(--muted); }
   .qa-tools { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 8px; }
   .qa-tools label { display: flex; gap: 6px; align-items: center; color: var(--text); }
-  #navHelp { margin-left: auto; background: var(--float); border: 1px solid var(--line);
-    border-radius: 8px; font-size: 12px; width: 260px; max-height: calc(100vh - 160px); overflow: auto; }
-  #navHelp.closed { width: auto; }
-  #navHelp .hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 10px; cursor: pointer; user-select: none; }
+  #navHelp { position: relative; font-size: 12px; }
+  #navHelp .hd { background: var(--ctrl); border: 1px solid var(--line); border-radius: 8px; }
+  #navHelp .hd:hover { border-color: var(--muted); }
+  #navHelp:not(.closed) .hd { border-color: var(--accent); }
+  #navHelp .bd { position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; width: 280px; max-height: calc(100vh - 200px); overflow: auto;
+    background: var(--float); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(16,24,40,.12); }
+  #navHelp .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; cursor: pointer; user-select: none; }
   #navHelp .hd b { font-weight: 600; }
   #navHelp .tg { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); font-weight: 700; }
-  #navHelp .bd { padding: 2px 10px 8px; border-top: 1px solid var(--line); }
+  #navHelp .bd { padding: 2px 10px 8px; }
   #navHelp.closed .bd { display: none; }
   #navHelp.closed .hd b { display: none; }
   #navHelp table { border-collapse: collapse; width: 100%; }
@@ -297,12 +300,8 @@ html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
         <option value="type">Couleur : type</option>
       </select>
       <div class="srch" id="fSearchBox" title="Rechercher : tous les mots doivent apparaître (catégorie, famille, type, niveau, sous-projet, modèle, système, ID). Accents et majuscules ignorés. -mot pour exclure. Ex. : mur interieur"><span class="ic">🔍</span><input id="fSearch" type="text" placeholder="Rechercher… (ex. : mur intérieur)" autocomplete="off" spellcheck="false"><span class="n" id="fSearchN"></span><span class="x" id="fSearchX">✕</span></div>
-      <div class="msel" id="fModelBox"><button title="Filtrer par modèle (plusieurs choix possibles)">Tous les modèles ▾</button><div class="msel-list"></div></div>
-      <div class="msel" id="fCatBox"><button title="Filtrer par catégorie (plusieurs choix possibles)">Toutes les catégories ▾</button><div class="msel-list"></div></div>
-      <div class="msel" id="fLevelBox"><button title="Filtrer par niveau (plusieurs choix possibles)">Tous les niveaux ▾</button><div class="msel-list"></div></div>
-      <div class="msel" id="fWsBox"><button title="Filtrer par sous-projet (plusieurs choix possibles)">Tous les sous-projets ▾</button><div class="msel-list"></div></div>
       <div id="navHelp">
-        <div class="hd" title="Afficher / masquer l'aide"><b>Navigation 3D</b><span class="tg">?</span></div>
+        <div class="hd" title="Aide : navigation 3D, sélection, outils"><b>Navigation 3D</b><span class="tg">?</span></div>
         <div class="bd">
           <table>
             <tr><td><svg class="mouse" width="14" height="20" viewBox="0 0 14 20"><rect x="1" y="1" width="12" height="18" rx="6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7 1v7H1V7a6 6 0 0 1 6-6z" fill="var(--accent)"/></svg>Glisser gauche</td><td>Orbite (tourner)</td></tr>
@@ -326,6 +325,10 @@ html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
           </table>
         </div>
       </div>
+      <div class="msel" id="fModelBox"><button title="Filtrer par modèle (plusieurs choix possibles)">Tous les modèles ▾</button><div class="msel-list"></div></div>
+      <div class="msel" id="fCatBox"><button title="Filtrer par catégorie (plusieurs choix possibles)">Toutes les catégories ▾</button><div class="msel-list"></div></div>
+      <div class="msel" id="fLevelBox"><button title="Filtrer par niveau (plusieurs choix possibles)">Tous les niveaux ▾</button><div class="msel-list"></div></div>
+      <div class="msel" id="fWsBox"><button title="Filtrer par sous-projet (plusieurs choix possibles)">Tous les sous-projets ▾</button><div class="msel-list"></div></div>
     </div>
     <div id="secPanel">
       <div class="pct" style="margin-bottom:6px">Boîte de coupe : glisser une flèche pour déplacer la face
@@ -461,8 +464,7 @@ function hayOf(e) {
 }
 
 document.getElementById('title').textContent = `BIM 5D — ${D.meta.file}`;
-document.getElementById('meta').textContent = `Revit ${D.meta.revit} · export ${D.meta.exported} · ${MODELS.length} modèles · ${fmt(E.length)} éléments`;
-if (SCENARIO?.saved) document.getElementById('meta').textContent += ` · scénario du ${SCENARIO.saved}${SCENARIO.by ? ' (' + SCENARIO.by + ')' : ''}`;
+if (SCENARIO?.saved) document.getElementById('meta').textContent = `Scénario du ${SCENARIO.saved}${SCENARIO.by ? ' (' + SCENARIO.by + ')' : ''}`;
 
 // ---------- quantities: main quantity per category ----------
 const MAIN = {
@@ -1503,7 +1505,7 @@ othersSel.addEventListener('change', ev => {
 
 // ---------- navigation help ----------
 const nav = document.getElementById('navHelp');
-try { if (localStorage.getItem('bim5d-navhelp') === 'closed') nav.classList.add('closed'); } catch (e) {}
+try { if (localStorage.getItem('bim5d-navhelp') !== 'open') nav.classList.add('closed'); } catch (e) { nav.classList.add('closed'); }
 nav.querySelector('.hd').addEventListener('click', () => {
   nav.classList.toggle('closed');
   try { localStorage.setItem('bim5d-navhelp', nav.classList.contains('closed') ? 'closed' : 'open'); } catch (e) {}

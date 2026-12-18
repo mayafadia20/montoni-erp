@@ -427,10 +427,9 @@ html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
 .estbar{height:44px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px 0 22px;border-bottom:1px solid var(--line);background:#fff;font-size:13px;overflow:hidden}
 .estbar .menuhint{display:inline-flex;align-items:center;gap:5px;color:var(--ink-3);font-size:12px;padding-right:10px;border-right:1px solid var(--line)}
 .estbar .field{height:30px;font-size:13px;max-width:380px}
-.estbar .estmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .estframe{flex:1;min-height:0;display:flex;flex-direction:column}
 .estframe iframe{flex:1;width:100%;border:0;background:#f7f9fc;min-height:0}
-@media (max-width:860px){.estbar .estmeta{display:none}}
+
 
 </style>
 </head>
@@ -992,11 +991,9 @@ const ENT={
 
 function vEstimation(){
  const e=EST_EXPORTS[S.est]||EST_EXPORTS[0];
- const nf=n=>new Intl.NumberFormat(loc()).format(n);
  const opts=EST_EXPORTS.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}</option>`).join('');
  return `<div class="estbar"><span class="menuhint" title="${L('Move the mouse to the left edge to open the menu','Amenez la souris sur le bord gauche pour ouvrir le menu')}">${icon('menu','sm')}${L('Menu','Menu')}</span><b>${L('Estimation','Estimation')}</b>
   <select class="field" id="estsel" aria-label="${L('Export','Export')}">${opts}</select>
-  <span class="muted estmeta">Revit ${e.revit} · ${e.models.join(', ')} · ${nf(e.elements)} ${L('elements','éléments')} · ${e.worksets} ${L('worksets','sous-projets')} · ${L('exported','exporté le')} ${esc(e.exported)}</span>
   <a class="btn sm" style="margin-left:auto" href="${e.path}" target="_blank" rel="noopener">${icon('open','sm')}${L('Open in a new tab','Ouvrir dans un onglet')}</a></div>
  <section class="estframe"><iframe id="estfr" src="${e.path}" title="BIM 5D — ${esc(e.file)}" allowfullscreen></iframe></section>`;
 }
