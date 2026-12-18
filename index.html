@@ -542,7 +542,7 @@ const loc=()=>lang==='fr'?'fr-CA':'en-CA';
 const D=s=>new Date(String(s).slice(0,10)+'T12:00:00');
 const TODAY=D('2026-10-24');
 const money=n=>n==null?'—':new Intl.NumberFormat(loc(),{style:'currency',currency:'CAD',maximumFractionDigits:0}).format(n);
-const moneyC=n=>new Intl.NumberFormat(loc(),{style:'currency',currency:'CAD',notation:'compact',maximumFractionDigits:1}).format(n);
+const moneyC=n=>n==null?'—':new Intl.NumberFormat(loc(),{style:'currency',currency:'CAD',notation:'compact',maximumFractionDigits:1}).format(n);
 const num=(n,d=1)=>new Intl.NumberFormat(loc(),{maximumFractionDigits:d}).format(n);
 const fd=s=>s?new Intl.DateTimeFormat(loc(),{year:'numeric',month:'short',day:'numeric'}).format(D(s)):'—';
 const fds=s=>s?new Intl.DateTimeFormat(loc(),{month:'short',day:'numeric'}).format(D(s)):'—';
@@ -737,37 +737,13 @@ const FLS={
 };
 const fls=f=>FLS[f][cur().role];
 const LEAD_SRC={seao:'SEAO',direct:{en:'Direct invitation',fr:'Invitation directe'},constructo:'Constructo',canadabuys:'MERX / CanadaBuys',referral:{en:'Referral',fr:'Recommandation'},event:{en:'Event',fr:'Événement'}};
-/* ---------- records ---------- */
 const OPPS=[
- {id:'OPP-25-031',name:'Carré Saint-Laurent, tours A et B',acct:'A-1006',path:'NEG',stage:'started',value:71400000,div:'RES',owner:'u3',close:'2025-09-12',margin:3.8,src:'referral',created:'2024-11-18',award:{date:'2025-09-12',value:71400000}},
- {id:'OPP-26-031',name:'École primaire des Hautes-Rives, agrandissement',acct:'A-1003',prop:'P-3003',path:'TEN',stage:'bidding',value:18620000,div:'INS',owner:'u1',close:'2026-12-15',bidClose:'2026-11-12',seao:'1042877',margin:5.5,src:'seao',created:'2026-09-28',init:['b_bond'],
-  gng:{decision:'go',date:'2026-10-06',by:'u5',notes:{en:'Strong fit: school expansions in Laval are a core market. Bonding capacity confirmed. Main risk is a tight mechanical subcontractor market, so request prices early.',fr:'Bonne adéquation : les agrandissements d’écoles à Laval sont un marché clé. Capacité de cautionnement confirmée. Risque principal : marché serré en mécanique, demander les prix tôt.'}},
-  addenda:[{n:1,date:'2026-10-09',sum:{en:'Revised mechanical drawings M-201 to M-214',fr:'Plans de mécanique révisés M-201 à M-214'},ack:true,by:'u2'},{n:2,date:'2026-10-16',sum:{en:'Closing date extended to November 12',fr:'Date de fermeture reportée au 12 novembre'},ack:true,by:'u1'},{n:3,date:'2026-10-22',sum:{en:'Answers to bidder questions 1 to 18',fr:'Réponses aux questions des soumissionnaires 1 à 18'},ack:false}]},
- {id:'OPP-26-034',name:'Caserne de pompiers no 2',acct:'A-1001',prop:'P-3001',path:'TEN',stage:'submitted',value:9380000,div:'INS',owner:'u4',close:'2026-11-20',bidClose:'2026-10-08',seao:'1040215',margin:6.1,src:'seao',created:'2026-08-25',
-  addenda:[{n:1,date:'2026-09-15',sum:{en:'Revised door schedule',fr:'Bordereau des portes révisé'},ack:true,by:'u4'},{n:2,date:'2026-09-24',sum:{en:'Soil report appended',fr:'Rapport de sol ajouté'},ack:true,by:'u4'}]},
- {id:'OPP-26-038',name:'Centre d’entretien d’autobus',acct:'A-1007',prop:'P-3007',path:'TEN',stage:'identified',value:27500000,div:'INS',owner:'u4',close:'2027-02-10',bidClose:'2026-12-03',seao:'1044630',margin:5.0,src:'seao',created:'2026-10-20',init:['t_docs'],addenda:[]},
- {id:'OPP-26-040',name:'Gymnase, école secondaire du Moulin',acct:'A-1003',prop:'P-3003',path:'TEN',stage:'gng',value:6200000,div:'INS',owner:'u1',close:'2027-01-20',bidClose:'2026-11-30',seao:'1045118',margin:5.8,src:'seao',created:'2026-10-14',addenda:[]},
- {id:'OPP-26-027',name:'Garage municipal, phase 2',acct:'A-1001',path:'TEN',stage:'opening',value:4790000,div:'INS',owner:'u4',close:'2026-11-05',bidClose:'2026-10-20',seao:'1039874',margin:6.4,src:'seao',created:'2026-08-11',addenda:[{n:1,date:'2026-09-30',sum:{en:'Paving specification clarified',fr:'Précision sur le devis de pavage'},ack:true,by:'u4'}]},
- {id:'OPP-26-011',name:'Aréna de Lac-Argenté, mise aux normes',acct:'A-1001',path:'TEN',stage:'won',value:11200000,div:'INS',owner:'u4',close:'2026-10-14',bidClose:'2026-09-22',seao:'1034410',margin:5.2,src:'seao',created:'2026-06-30',award:{date:'2026-10-14',value:11200000},addenda:[]},
- {id:'OPP-26-002',name:'Bibliothèque de Lac-Argenté',acct:'A-1001',prop:'P-3008',path:'TEN',stage:'started',value:8100000,div:'INS',owner:'u4',close:'2026-06-30',bidClose:'2026-05-28',seao:'1030052',margin:5.9,src:'seao',created:'2026-04-02',award:{date:'2026-06-30',value:8100000},addenda:[]},
- {id:'OPP-26-012',name:'Centre communautaire Verdure',acct:'A-1005',path:'TEN',stage:'lost',lostFrom:'opening',value:6480000,div:'RES',owner:'u3',close:'2026-09-18',bidClose:'2026-09-02',seao:'1036120',margin:6.0,src:'seao',created:'2026-07-08',lostReason:{en:'Price: 2nd of 5 bidders',fr:'Prix : 2e sur 5 soumissionnaires'},addenda:[]},
- {id:'OPP-26-019',name:'Tour Saint-Ambroise, 14 étages',acct:'A-1002',prop:'P-3002',path:'NEG',stage:'nego',value:64000000,div:'RES',owner:'u3',close:'2027-03-31',margin:4.2,src:'referral',created:'2026-05-12',init:['n_terms']},
- {id:'OPP-26-022',name:'Habitations Verdure, 96 logements',acct:'A-1005',prop:'P-3005',path:'NEG',stage:'est',value:31250000,div:'RES',owner:'u3',close:'2027-01-29',margin:4.6,src:'direct',created:'2026-06-03',init:['e_cur','e_rev']},
- {id:'OPP-26-025',name:'Carré Laurier-Est, phase 1',acct:'A-1006',prop:'P-3006',path:'NEG',stage:'dd',value:48000000,div:'RES',owner:'u1',close:'2027-05-14',margin:4.8,src:'event',created:'2026-07-21',init:['dd_title','dd_geo']},
- {id:'OPP-26-029',name:'Plaza Taschereau, réaménagement',acct:'A-1004',prop:'P-3004',path:'NEG',stage:'design',value:12500000,div:'COM',owner:'u1',close:'2027-04-02',margin:6.5,src:'referral',created:'2026-08-30',init:['d_brief']},
- {id:'OPP-26-033',name:'Pharmacie Grandbois, nouveau siège',acct:'A-1008',path:'NEG',stage:'qual',value:3900000,div:'COM',owner:'u1',close:'2027-02-26',margin:7.0,src:'direct',created:'2026-10-09',init:['q_need']},
- {id:'OPP-26-036',name:'Entrepôt Rivermont, agrandissement',acct:'A-1004',path:'NEG',stage:'qual',value:9800000,div:'COM',owner:'u1',close:'2027-06-30',margin:6.0,src:'referral',created:'2026-10-16',init:[]},
- {id:'OPP-26-015',name:'Résidences Belvédère, bloc C',acct:'A-1002',path:'NEG',stage:'loi',value:22100000,div:'RES',owner:'u3',close:'2026-11-27',margin:5.0,src:'referral',created:'2026-03-18',init:['l_draft','l_legal']},
- {id:'OPP-26-008',name:'Clinique Rivermont',acct:'A-1004',path:'NEG',stage:'mep',value:7600000,div:'COM',owner:'u1',close:'2027-01-15',margin:6.2,src:'direct',created:'2026-04-22',init:['m_con']},
- {id:'OPP-26-004',name:'Résidence étudiante Laurier',acct:'A-1006',path:'NEG',stage:'started',value:39000000,div:'RES',owner:'u3',close:'2026-09-15',margin:5.3,src:'event',created:'2025-11-04',award:{date:'2026-09-15',value:39000000}}
+ {id:'OPP-26-041',name:'PRJ 25-0190 · Bâtiment',path:'NEG',stage:'est',value:null,div:'COM',owner:'u1',close:'2027-02-26',margin:5.5,src:'direct',created:'2026-11-20',init:[]},
+ {id:'OPP-26-040',name:'CCLV Phase 2 · Bâtiment 2A',path:'NEG',stage:'est',value:null,div:'RES',owner:'u1',close:'2027-01-29',margin:5.5,src:'direct',created:'2026-11-10',init:[]}
 ];
 const AUDIT=[
- {at:'2026-10-22 10:05',who:'u1',rec:'OPP-26-031',field:'check',nw:{en:'Bid bond obtained (10%): checked',fr:'Cautionnement de soumission obtenu : coché'}},
- {at:'2026-10-21 09:12',who:'u4',rec:'OPP-26-027',field:'stage',old:'submitted',nw:'opening',path:'TEN'},
- {at:'2026-10-19 11:02',who:'u3',rec:'OPP-26-022',field:'stage',old:'nego',nw:'est',path:'NEG'},
- {at:'2026-10-14 09:00',who:'u4',rec:'OPP-26-011',field:'award',nw:{en:'Awarded at $11,200,000',fr:'Adjugé à 11 200 000 $'}},
- {at:'2026-10-06 15:20',who:'u5',rec:'OPP-26-031',field:'gng',nw:'Go'},
- {at:'2026-09-28 08:44',who:'u1',rec:'OPP-26-031',field:'created',nw:{en:'Created from SEAO notice 1042877',fr:'Créé à partir de l’avis SEAO 1042877'}}
+ {at:'2026-12-08 17:20',who:'u1',rec:'OPP-26-041',field:'created',nw:{en:'Federated 5D export received (Revit 2024)',fr:'Export 5D fédéré reçu (Revit 2024)'}},
+ {at:'2026-11-25 15:30',who:'u1',rec:'OPP-26-040',field:'created',nw:{en:'Federated 5D export received (Revit 2025)',fr:'Export 5D fédéré reçu (Revit 2025)'}}
 ];
 const FIELDN={stage:{en:'Stage',fr:'Étape'},status:{en:'Status',fr:'Statut'},gng:{en:'Decision',fr:'Décision'},check:{en:'Checklist',fr:'Liste de contrôle'},created:{en:'Created',fr:'Création'},vis:{en:'Email visibility',fr:'Visibilité du courriel'},access:{en:'Access sync',fr:'Synchro des accès'},config:{en:'Configuration',fr:'Configuration'},ai:{en:'AI request',fr:'Requête IA'},privacy:{en:'Privacy request',fr:'Demande de confidentialité'},approval:{en:'Approval',fr:'Approbation'},award:{en:'Result',fr:'Résultat'},time:{en:'Time entry',fr:'Saisie de temps'},email:{en:'Email linked',fr:'Courriel lié'},price:{en:'Price request',fr:'Demande de prix'},estimate:{en:'Estimate',fr:'Estimation'},project:{en:'Project',fr:'Projet'},lead:{en:'Lead',fr:'Piste'}};
 /* ---------- derived ---------- */
@@ -802,7 +778,7 @@ OPPS.forEach(o=>{
  if(!o.addenda) o.addenda=[];
  const base=o.value; const mk=(v,date,f)=>({v,date,file:`Estimation_${o.id}_v${v}.xlsx`,by:'u2',cost:Math.round(base*f*0.86),fees:Math.round(base*f*0.09),cont:Math.round(base*f*0.05),total:Math.round(base*f)});
  const pastEst=o.path==='NEG'?idx>=st.findIndex(s=>s.k==='est'):idx>=st.findIndex(s=>s.k==='bidding');
- o.est = o.id==='OPP-26-022'?[mk(1,'2026-09-30',29800000/base),mk(2,'2026-10-17',1)]:o.id==='OPP-26-031'?[mk(1,'2026-10-10',18200000/base),mk(2,'2026-10-21',1)]:pastEst?[mk(1,o.created,1)]:[];
+ o.est=[];
 });
 let SEQ={opp:41,lead:119,prj:4,t:100,k:100};
 
@@ -810,10 +786,10 @@ let SEQ={opp:41,lead:119,prj:4,t:100,k:100};
 const S={v:'pipeline',p:[],tab:'ov',est:0};
 /* Exports BIM 5D fédérés (outil pyRevit « Export 5D fédéré ») : un fichier autonome par export, dossier estimation/ */
 const EST_EXPORTS=[
- {id:'PRJ_25-0190_BAT_R24',file:'20260421_PRJ 25-0190_BAT_R24',project:'PRJ 25-0190 · Bâtiment',number:'1234-12',revit:'2024',exported:'2026-12-08 17:17',models:['MO','SITE'],elements:1188,worksets:2,path:'estimation/PRJ_25-0190_BAT_R24.html'},
- {id:'CCLV_PH2_GP_FED_BAT_2A_R25',file:'QTO_CCLV_PH2_GP_FED_BAT_2A_R25',project:'CCLV Phase 2 · Bâtiment 2A',number:'1234-12',revit:'2025',exported:'2026-11-25 15:18',models:['AR','EL','PI','SITE','VE','ST','PL'],elements:29604,worksets:42,path:'estimation/CCLV_PH2_GP_FED_BAT_2A_R25.html'}
+ {id:'PRJ_25-0190_BAT_R24',file:'20260421_PRJ 25-0190_BAT_R24',project:'PRJ 25-0190 · Bâtiment',number:'1234-12',revit:'2024',exported:'2026-12-08 17:17',models:['MO','SITE'],elements:1188,worksets:2,path:'estimation/PRJ_25-0190_BAT_R24.html',opp:'OPP-26-041'},
+ {id:'CCLV_PH2_GP_FED_BAT_2A_R25',file:'QTO_CCLV_PH2_GP_FED_BAT_2A_R25',project:'CCLV Phase 2 · Bâtiment 2A',number:'1234-12',revit:'2025',exported:'2026-11-25 15:18',models:['AR','EL','PI','SITE','VE','ST','PL'],elements:29604,worksets:42,path:'estimation/CCLV_PH2_GP_FED_BAT_2A_R25.html',opp:'OPP-26-040'}
 ];
-const PIPE={path:'TEN',div:'all',mine:false};
+const PIPE={path:'NEG',div:'all',mine:false};
 const LS={};
 let dragId=null;
 
@@ -1200,7 +1176,7 @@ function mtoDelete(id){
 }
 const nfi=n=>new Intl.NumberFormat(loc()).format(n||0);
 function panelInputs(o){
- const rows=EST_IMPORTED.filter(x=>x.opp===o.id).slice().reverse().map(x=>`<tr><td class="mono">${esc(x.file)}</td><td>${x.revit?'Revit '+esc(x.revit):'—'}</td><td style="white-space:nowrap">${esc(x.exported||'—')}</td><td>${esc((x.models||[]).join(', '))||'—'}</td><td class="num">${nfi(x.elements)}</td><td style="white-space:nowrap">${fd(x.added.slice(0,10))}</td><td>${x.by?who(x.by):'—'}</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-a="estopen" data-id="${x.id}">${icon('cube','sm')}${L('Open','Ouvrir')}</button> <button class="btn sm" data-a="estdel" data-id="${x.id}" title="${L('Remove from this browser','Retirer de ce navigateur')}">${L('Remove','Retirer')}</button></td></tr>`);
+ const rows=estList().filter(x=>x.opp===o.id).slice().reverse().map(x=>`<tr><td class="mono">${esc(x.file)}</td><td>${x.revit?'Revit '+esc(x.revit):'—'}</td><td style="white-space:nowrap">${esc(x.exported||'—')}</td><td>${esc((x.models||[]).join(', '))||'—'}</td><td class="num">${nfi(x.elements)}</td><td style="white-space:nowrap">${x.added?fd(x.added.slice(0,10)):'—'}</td><td>${x.by?who(x.by):'—'}</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-a="estopen" data-id="${x.id}">${icon('cube','sm')}${L('Open','Ouvrir')}</button>${x.imported?` <button class="btn sm" data-a="estdel" data-id="${x.id}" title="${L('Remove from this browser','Retirer de ce navigateur')}">${L('Remove','Retirer')}</button>`:''}</td></tr>`);
  const btn=`<label class="btn sm primary" title="${L('Import a federated 5D export from Revit (pyRevit “Export 5D fédéré”)','Importer un export 5D fédéré sorti de Revit (pyRevit « Export 5D fédéré »)')}">${icon('in','sm')}${L('Import federated 5D','Importer 5D fédéré')}<input type="file" id="estfile-rec" data-opp="${o.id}" accept=".html,.htm,text/html" hidden></label>`;
  return panel(L('Federated 5D inputs','Intrants 5D fédéré'),mtable([[L('File','Fichier')],[L('Revit','Revit')],[L('Exported','Exporté le')],[L('Models','Modèles')],[L('Elements','Éléments'),'num'],[L('Imported','Importé le')],[L('By','Par')],['','num']],rows,L('No 5D input imported for this opportunity yet.','Aucun intrant 5D importé pour cette opportunité.')),btn,true);
 }
@@ -1308,7 +1284,7 @@ function vApprov(){
 
 function vEstimation(){
  const all=estList(); if(S.est>=all.length) S.est=0; const e=all[S.est]||all[0]; if(S.estScn&&S.estScn.src!==e.id) S.estScn=null; const url=(S.estScn&&S.estScn.url)||estUrl(e);
- const opts=all.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}${x.imported?' · '+L('imported','importé'):''}${x.opp&&oppOfId(x.opp)?' · '+esc(oppOfId(x.opp).name):''}</option>`).join('');
+ const opts=all.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.opp&&oppOfId(x.opp)?oppOfId(x.opp).name:x.project)} — ${esc(x.file)}${x.imported?' · '+L('imported','importé'):''}</option>`).join('');
  return `<div class="estbar"><button class="menuhint" data-a="drawer" title="${L('Open the menu','Ouvrir le menu')}">${icon('menu','sm')}${L('Menu','Menu')}</button><b>${L('Estimation','Estimation')}</b>
   <select class="field" id="estsel" aria-label="${L('Export','Export')}">${opts}</select>
   ${S.estScn?`<span class="chip acc" title="${L('Scenario applied to the input','Scénario appliqué à l’intrant')}">${L('Scenario','Scénario')} v${S.estScn.v}${S.estScn.note?' — '+esc(S.estScn.note):''}</span><button class="btn sm" data-a="estscnoff" title="${L('Back to the input’s default settings','Revenir aux réglages par défaut de l’intrant')}">×</button>`:''}
@@ -1504,7 +1480,7 @@ function tabOverview(o){
   [L('Property','Propriété'),o.prop?rl(o.prop):'—'],
   [L('Source','Source'),tx(LEAD_SRC[o.src])],
   [L('Division','Division'),tx(DIVS[o.div])],
-  [L('Weighted value','Valeur pondérée'),money(o.value*o.prob/100)],
+  [L('Weighted value','Valeur pondérée'),o.value==null?'—':money(o.value*o.prob/100)],
   [tx(FLS.margin.n),mg==='hidden'?hidden():num(o.margin)+' %'],
   [L('Expected close','Clôture prévue'),fd(o.close)],
   [L('Created','Créée'),fd(o.created)]

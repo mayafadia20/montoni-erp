@@ -9,6 +9,7 @@ Plateforme Montoni, reprise de la démo « Montoni Platform Demo » : seul le mo
 - **Fiche d'opportunité** : aperçu, liste de contrôle par étape, décision (Go/No-Go ou soumissionner), addendas (appels d'offres), estimations (versions), fichiers, historique.
 - **Actions** : nouvelle opportunité, passage à l'étape suivante (liste de contrôle complète requise), consigner le résultat (gagné/perdu), démarrer le projet, marquer perdue.
 - Visibilité par division selon l'utilisateur courant (menu utilisateur en bas à gauche), interface FR/EN.
+- **Données** : deux opportunités seulement, celles des deux exports 5D du module Estimation (PRJ 25-0190 · Bâtiment et CCLV Phase 2 · Bâtiment 2A), toutes deux à l'étape Estimation du parcours négocié ; l'export correspondant apparaît dans l'onglet Estimation de chaque fiche. Pas de valeur ni de client saisis (tirets).
 
 ## Module Estimation
 
