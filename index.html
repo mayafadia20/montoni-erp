@@ -1087,12 +1087,13 @@ const FEATURES=[
 ];
 let CFG={}; try{ CFG=JSON.parse(localStorage.getItem('mtn-config')||'{}')||{}; }catch(e){ CFG={}; }
 function cfgSave(){ try{ localStorage.setItem('mtn-config',JSON.stringify(CFG)); }catch(e){} }
-function cfgCount(mod){ const all=mod.g.flatMap(x=>x.i); return [all.filter(([id])=>CFG[id]).length, all.length]; }
+const cfgOn=id=>CFG[id]===undefined?true:!!CFG[id];
+function cfgCount(mod){ const all=mod.g.flatMap(x=>x.i); return [all.filter(([id])=>cfgOn(id)).length, all.length]; }
 function vConfig(){
  const tot=FEATURES.map(cfgCount).reduce((a,[d,n])=>[a[0]+d,a[1]+n],[0,0]);
  const cols=FEATURES.map(mod=>{const [d,n]=cfgCount(mod); const pct=n?Math.round(d/n*100):0;
   return `<section class="col cfgcol"><header class="cfgh"><div class="cfgt">${icon(mod.ic)}<b>${L(...mod.t)}</b><span class="cnt ${d===n?'ok':''}">${d}/${n}</span></div><div class="pbar" style="margin:8px 0 0"><i style="width:${pct}%;background:${d===n?'var(--ok-dot)':'var(--s3)'}"></i></div></header>
-   <div class="col-b">${mod.g.map(gr=>`<h6 class="cfgg">${L(...gr.h)}</h6>${gr.i.map(([id,en,fr])=>{const lab=L(en,fr); return `<label class="cfgcard ${CFG[id]?'done':''}"><input type="checkbox" data-a="cfg" data-id="${id}" ${CFG[id]?'checked':''} aria-label="${esc(lab)}"><span class="cfgdot">${icon('check','sm')}</span><span class="cfgl">${esc(lab)}</span></label>`;}).join('')}`).join('')}</div></section>`;}).join('');
+   <div class="col-b">${mod.g.map(gr=>`<h6 class="cfgg">${L(...gr.h)}</h6>${gr.i.map(([id,en,fr])=>{const lab=L(en,fr); return `<label class="cfgcard ${cfgOn(id)?'done':''}"><input type="checkbox" data-a="cfg" data-id="${id}" ${cfgOn(id)?'checked':''} aria-label="${esc(lab)}"><span class="cfgdot">${icon('check','sm')}</span><span class="cfgl">${esc(lab)}</span></label>`;}).join('')}`).join('')}</div></section>`;}).join('');
  return `<div class="page-h"><div><h1>${L('Configuration','Configuration')}</h1><span class="sub">${L('Visible features by module · tick the circle when a feature is built in the tool','Fonctionnalités visibles par module · cochez le cercle quand une fonctionnalité est développée dans l’outil')} · <span id="cfgtot">${tot[0]}/${tot[1]}</span> ${L('built','développées')}</span></div></div>
  <div class="boardwrap"><div class="board cfgboard">${cols}</div></div>`;
 }
@@ -1311,7 +1312,7 @@ const ACT={
  notif:(d,el)=>notifMenu(el),
  switchuser:d=>switchUser(d.u),
  lock:()=>{ if(window.__GATE_LOCK) window.__GATE_LOCK(); },
- cfg:(d,el)=>{ if(el.checked) CFG[d.id]=true; else delete CFG[d.id]; cfgSave(); const card=el.closest('.cfgcard'); if(card) card.classList.toggle('done',el.checked); const col=el.closest('.cfgcol'); const mod=FEATURES.find(m=>m.g.some(g=>g.i.some(([id])=>id===d.id))); if(col&&mod){ const [dn,n]=cfgCount(mod); const c=col.querySelector('.cnt'); c.textContent=`${dn}/${n}`; c.classList.toggle('ok',dn===n); const b=col.querySelector('.pbar i'); b.style.width=(n?Math.round(dn/n*100):0)+'%'; b.style.background=dn===n?'var(--ok-dot)':'var(--s3)'; } const st=$('#cfgtot'); if(st){ const t=FEATURES.map(cfgCount).reduce((a,[x,y])=>[a[0]+x,a[1]+y],[0,0]); st.textContent=`${t[0]}/${t[1]}`; } },
+ cfg:(d,el)=>{ CFG[d.id]=el.checked; cfgSave(); const card=el.closest('.cfgcard'); if(card) card.classList.toggle('done',el.checked); const col=el.closest('.cfgcol'); const mod=FEATURES.find(m=>m.g.some(g=>g.i.some(([id])=>id===d.id))); if(col&&mod){ const [dn,n]=cfgCount(mod); const c=col.querySelector('.cnt'); c.textContent=`${dn}/${n}`; c.classList.toggle('ok',dn===n); const b=col.querySelector('.pbar i'); b.style.width=(n?Math.round(dn/n*100):0)+'%'; b.style.background=dn===n?'var(--ok-dot)':'var(--s3)'; } const st=$('#cfgtot'); if(st){ const t=FEATURES.map(cfgCount).reduce((a,[x,y])=>[a[0]+x,a[1]+y],[0,0]); st.textContent=`${t[0]}/${t[1]}`; } },
  cmd:()=>openCmd(),
  cmdrun:d=>{const it=CMD[+d.i]; closeCmd(); if(it) it.run();},
  tab:d=>{S.tab=d.t; S.gngEdit=false; renderView(false); const tb=$('#tabbody'); if(tb) animIn(tb); const on=document.querySelector('.tabs .on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'nearest'});},
