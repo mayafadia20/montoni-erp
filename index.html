@@ -425,7 +425,10 @@ html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
 .app.est-full .top{display:none}
 .app.est-full .view{padding:0;max-width:none;gap:0;height:100vh;height:100dvh}
 .estbar{height:44px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px 0 22px;border-bottom:1px solid var(--line);background:#fff;font-size:13px;overflow:hidden}
-.estbar .menuhint{display:inline-flex;align-items:center;gap:5px;color:var(--ink-3);font-size:12px;padding-right:10px;border-right:1px solid var(--line)}
+.estbar .menuhint{display:inline-flex;align-items:center;gap:5px;color:var(--ink-3);font-size:12px;padding:0 10px 0 0;border:0;border-right:1px solid var(--line);border-radius:0;background:none;font-family:inherit;cursor:pointer;height:100%}
+.estbar .menuhint:hover{color:var(--ink)}
+.app.est-full .side.hov{transform:none;box-shadow:var(--shadow)}
+.app.est-full .side.hov::after{opacity:0}
 .estbar .field{height:30px;font-size:13px;max-width:380px}
 .estframe{flex:1;min-height:0;display:flex;flex-direction:column}
 .estframe iframe{flex:1;width:100%;border:0;background:#f7f9fc;min-height:0}
@@ -788,7 +791,7 @@ const PIPE={path:'TEN',div:'all',mine:false};
 const LS={};
 let dragId=null;
 
-function render(anim){ document.getElementById('app').classList.toggle('est-full',S.v==='estimation'); renderNav(); renderTop(); renderView(anim); }
+function render(anim){ document.getElementById('app').classList.toggle('est-full',S.v==='estimation'); if(S.v!=='estimation') $('#side').classList.remove('hov'); renderNav(); renderTop(); renderView(anim); }
 function renderView(anim){
  let h='';
  try{
@@ -992,7 +995,7 @@ const ENT={
 function vEstimation(){
  const e=EST_EXPORTS[S.est]||EST_EXPORTS[0];
  const opts=EST_EXPORTS.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}</option>`).join('');
- return `<div class="estbar"><span class="menuhint" title="${L('Move the mouse to the left edge to open the menu','Amenez la souris sur le bord gauche pour ouvrir le menu')}">${icon('menu','sm')}${L('Menu','Menu')}</span><b>${L('Estimation','Estimation')}</b>
+ return `<div class="estbar"><button class="menuhint" data-a="drawer" title="${L('Open the menu','Ouvrir le menu')}">${icon('menu','sm')}${L('Menu','Menu')}</button><b>${L('Estimation','Estimation')}</b>
   <select class="field" id="estsel" aria-label="${L('Export','Export')}">${opts}</select>
   <a class="btn sm" style="margin-left:auto" href="${e.path}" target="_blank" rel="noopener">${icon('open','sm')}${L('Open in a new tab','Ouvrir dans un onglet')}</a></div>
  <section class="estframe"><iframe id="estfr" src="${e.path}" title="BIM 5D — ${esc(e.file)}" allowfullscreen></iframe></section>`;
@@ -1255,6 +1258,11 @@ document.addEventListener('click',e=>{
  if(a.closest('#modal')&&a.dataset.a!=='dolink') closeModal();
  if(a.closest('#pop')&&!['switchuser','lang'].includes(a.dataset.a)) closePop();
  f(a.dataset,a,e);
+});
+document.addEventListener('mouseover',e=>{
+ const side=$('#side'); if(!$('#app').classList.contains('est-full')){ side.classList.remove('hov'); return; }
+ if(e.target.closest('.menuhint')) side.classList.add('hov');
+ else if(!e.target.closest('#side')) side.classList.remove('hov');
 });
 document.addEventListener('change',e=>{
  const el=e.target;
