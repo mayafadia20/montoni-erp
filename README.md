@@ -21,7 +21,8 @@ Visionneuse **BIM 5D fédérée** produite par l'outil pyRevit « Export 5D féd
   - `estimation/CCLV_PH2_GP_FED_BAT_2A_R25.html` — Revit 2025, exporté le 2026-11-25, 7 modèles (AR, EL, PI, SITE, VE, ST, PL), 29 604 éléments.
 - Les deux fichiers utilisent la version la plus récente du code de la visionneuse (bouton Arêtes, recadrage automatique de la profondeur) ; seules les données diffèrent.
 - Habillage aux couleurs du module Opportunités (fond clair, accent bleu, police Geist) ; le thème sombre reste disponible par le bouton ☾. Le logo et l'icône Archi Aid ont été retirés.
-- Pour ajouter un export : déposer le fichier `*_BIM5D.html` dans `estimation/` et ajouter une entrée au tableau `EST_EXPORTS` d'`index.html`.
+- **Importer un export** : le bouton « Importer un export » de la vue Estimation ouvre un fichier `*_BIM5D.html` produit par pyRevit. Le fichier est habillé aux couleurs de l'ERP à la volée (sans mot de passe interne : le portail est déjà protégé) et conservé dans le navigateur (IndexedDB), donc disponible après rechargement sur le même poste, mais pas sur un autre poste ni pour un collègue. « Retirer » l'efface du navigateur.
+- Pour rendre un export permanent et partagé : déposer le fichier `*_BIM5D.html` dans `estimation/` (habillé par le script de construction) et ajouter une entrée au tableau `EST_EXPORTS` d'`index.html`.
 
 ## Module Configuration
 

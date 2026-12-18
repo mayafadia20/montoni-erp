@@ -1012,13 +1012,89 @@ const ENT={
   C('Owner','Responsable',r=>uname(r.owner),r=>who(r.owner))]}
 };
 
+/* ---------- Estimation : importer un export BIM 5D (conservé dans ce navigateur) ---------- */
+const EST_SKIN_CSS=`
+html[data-theme="light"]{--bg:#f7f9fc;--panel:#ffffff;--panel2:#f2f5f9;--line:#e3e8ee;--text:#1a2330;--muted:#8a95a2;--accent:#2a78d6;--warn:#d03b3b;--ok:#17794b;--qa:#e09a00;--head:#ffffff;--float:rgba(255,255,255,.96);--ctrl:rgba(255,255,255,.96);--hover:#f2f5f9;--selbg:#edf4fd;--pickbg:#d6e6fa;--pickbar:#2a78d6;--modbg:#f7f9fc;--typtext:#4e5a68}
+html[data-theme="light"] .btn:not(.sec){background:var(--accent);color:#fff}
+html[data-theme="light"] .btn:not(.sec):hover{background:#1f63b8}
+html[data-theme="light"] .badge.qa,html[data-theme="light"] .badge.x{color:#fff}
+body{font-family:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;-webkit-font-smoothing:antialiased}
+#mark,#meta{display:none!important}
+header h1{letter-spacing:-.01em}
+#navHelp svg.mouse [fill="#ffd34d"]{fill:var(--accent)}
+#navHelp{position:relative;font-size:12px;margin-left:0!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;border:0!important}
+#navHelp .hd{background:var(--ctrl);border:1px solid var(--line);border-radius:8px;gap:8px;padding:4px 6px}
+#navHelp .hd:hover{border-color:var(--muted)}
+#navHelp:not(.closed) .hd{border-color:var(--accent)}
+#navHelp .bd{position:absolute;top:calc(100% + 6px);left:0;z-index:6;width:280px;max-height:calc(100vh - 200px);overflow:auto;background:var(--float);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.12);border-top:1px solid var(--line)}
+main.noaside{grid-template-columns:1fr 0!important}
+main.noaside aside{display:none}
+#asideBtn{position:absolute;top:50%;right:0;transform:translateY(-50%);z-index:4;width:24px;height:68px;border:1px solid var(--line);border-right:0;border-radius:9px 0 0 9px;background:var(--float);color:var(--text);cursor:pointer;font-size:17px;line-height:1;padding:0;display:grid;place-items:center;box-shadow:0 2px 8px rgba(16,24,40,.08)}
+#asideBtn:hover{background:var(--hover);color:var(--accent)}
+`;
+const EST_SKIN_JS=`
+(function(){
+ var nav=document.getElementById('navHelp'), sb=document.getElementById('fSearchBox');
+ if(nav){ nav.classList.add('closed'); if(sb&&sb.parentNode===nav.parentNode) sb.after(nav); }
+ var viewer=document.getElementById('viewer'), main=document.querySelector('main');
+ if(viewer&&main&&!document.getElementById('asideBtn')){
+  var b=document.createElement('button'); b.id='asideBtn'; b.type='button'; b.textContent='\\u2192'; b.title='Masquer le panneau des quantités'; viewer.appendChild(b);
+  b.addEventListener('click',function(){ var h=!main.classList.contains('noaside'); main.classList.toggle('noaside',h); b.textContent=h?'\\u2190':'\\u2192'; b.title=h?'Afficher le panneau des quantités':'Masquer le panneau des quantités'; window.dispatchEvent(new Event('resize')); });
+ }
+})();
+`;
+function skinBim5d(html){
+ if(!/id="bim5d-gz"/.test(html)) throw new Error('not-bim5d');
+ html=html.replace(/<link rel="icon"[^>]*>\s*/i,'');
+ html=html.replace(/<html([^>]*)>/i,(m,a)=>/data-theme=/.test(a)?m:`<html${a} data-theme="light">`);
+ html=html.replace("bg: '#e6e9ee'","bg: '#eef2f7'");
+ const fonts='<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
+ html=html.replace(/<\/head>/i,fonts+'<style id="mtn-skin">'+EST_SKIN_CSS+'</style></head>');
+ const i=html.lastIndexOf('</body>'); if(i<0) throw new Error('not-bim5d');
+ return html.slice(0,i)+'<script id="mtn-skin-js">'+EST_SKIN_JS+'<\/script>'+html.slice(i);
+}
+async function parseBim5d(html){
+ const m=/<script id="bim5d-gz" type="text\/plain">([^<]*)<\/script>/.exec(html); if(!m) return null;
+ if(typeof DecompressionStream==='undefined') return null;
+ const b64=m[1].trim(); const bin=atob(b64); const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+ const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const n=new DataView(buf).getUint32(0,true); const d=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));
+ return {file:d.meta?.file||'',project:d.meta?.project||'',number:d.meta?.number||'',revit:d.meta?.revit||'',exported:d.meta?.exported||'',models:(d.models||[]).map(x=>x.code||x.label||'?'),elements:(d.elements||[]).length,worksets:(d.worksets||[]).length};
+}
+function estDb(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error('no-idb')); const r=indexedDB.open('mtn-erp',1); r.onupgradeneeded=()=>{ r.result.createObjectStore('bim5d',{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function estTx(mode,fn){ return estDb().then(db=>new Promise((res,rej)=>{ const t=db.transaction('bim5d',mode); const q=fn(t.objectStore('bim5d')); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); })); }
+let EST_IMPORTED=[]; const EST_URLS={};
+function estList(){ return EST_EXPORTS.concat(EST_IMPORTED); }
+function estUrl(x){ if(!x.imported) return x.path; if(!EST_URLS[x.id]) EST_URLS[x.id]=URL.createObjectURL(new Blob([x.html],{type:'text/html'})); return EST_URLS[x.id]; }
+estTx('readonly',st=>st.getAll()).then(rows=>{ EST_IMPORTED=(rows||[]).sort((a,b)=>a.added<b.added?-1:1).map(r=>Object.assign(r,{imported:true})); if(S.v==='estimation') renderView(false); }).catch(()=>{});
+async function estImport(file){
+ if(!file) return;
+ let html; try{ html=await file.text(); }catch(e){ toast(L('Could not read the file','Impossible de lire le fichier')); return; }
+ let skinned; try{ skinned=skinBim5d(html); }catch(e){ toast(L('This file is not a BIM 5D export (pyRevit “Export 5D fédéré”)','Ce fichier n’est pas un export BIM 5D (pyRevit « Export 5D fédéré »)')); return; }
+ let meta=null; try{ meta=await parseBim5d(html); }catch(e){ meta=null; }
+ const base=file.name.replace(/\.html?$/i,'').replace(/_BIM5D$/i,'');
+ const rec={id:'imp-'+Date.now().toString(36),imported:true,file:meta?.file||base,project:meta?.project&&meta.project!=='NOM DU PROJET'?meta.project:base,number:meta?.number||'',revit:meta?.revit||'',exported:meta?.exported||'',models:meta?.models||[],elements:meta?.elements||0,worksets:meta?.worksets||0,added:new Date().toISOString(),size:file.size,html:skinned};
+ try{ await estTx('readwrite',st=>st.put(rec)); }catch(e){ toast(L('Import kept for this visit only (browser storage unavailable)','Import conservé pour cette visite seulement (stockage du navigateur indisponible)')); }
+ EST_IMPORTED.push(rec); S.est=estList().length-1; renderView(false);
+ toast(L('Export imported: ','Export importé : ')+rec.file);
+}
+async function estRemove(id){
+ const x=EST_IMPORTED.find(r=>r.id===id); if(!x) return;
+ try{ await estTx('readwrite',st=>st.delete(id)); }catch(e){}
+ if(EST_URLS[id]){ URL.revokeObjectURL(EST_URLS[id]); delete EST_URLS[id]; }
+ EST_IMPORTED=EST_IMPORTED.filter(r=>r.id!==id); S.est=Math.min(S.est,estList().length-1); renderView(false);
+ toast(L('Export removed from this browser','Export retiré de ce navigateur'));
+}
+
 function vEstimation(){
- const e=EST_EXPORTS[S.est]||EST_EXPORTS[0];
- const opts=EST_EXPORTS.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}</option>`).join('');
+ const all=estList(); if(S.est>=all.length) S.est=0; const e=all[S.est]||all[0]; const url=estUrl(e);
+ const opts=all.map((x,i)=>`<option value="${i}" ${i===S.est?'selected':''}>${esc(x.project)} — ${esc(x.file)}${x.imported?' · '+L('imported','importé'):''}</option>`).join('');
  return `<div class="estbar"><button class="menuhint" data-a="drawer" title="${L('Open the menu','Ouvrir le menu')}">${icon('menu','sm')}${L('Menu','Menu')}</button><b>${L('Estimation','Estimation')}</b>
   <select class="field" id="estsel" aria-label="${L('Export','Export')}">${opts}</select>
-  <a class="btn sm" style="margin-left:auto" href="${e.path}" target="_blank" rel="noopener">${icon('open','sm')}${L('Open in a new tab','Ouvrir dans un onglet')}</a></div>
- <section class="estframe"><iframe id="estfr" src="${e.path}" title="BIM 5D — ${esc(e.file)}" allowfullscreen></iframe></section>`;
+  <label class="btn sm" style="margin-left:auto" title="${L('Import a BIM 5D file exported from Revit (pyRevit “Export 5D fédéré”). It stays in this browser only.','Importer un fichier BIM 5D exporté depuis Revit (pyRevit « Export 5D fédéré »). Il reste dans ce navigateur seulement.')}">${icon('in','sm')}${L('Import an export','Importer un export')}<input type="file" id="estfile" accept=".html,.htm,text/html" hidden></label>
+  ${e.imported?`<button class="btn sm" data-a="estdel" data-id="${e.id}" title="${L('Remove this import from this browser','Retirer cet import de ce navigateur')}">${icon('out','sm')}${L('Remove','Retirer')}</button>`:''}
+  <a class="btn sm" href="${url}" target="_blank" rel="noopener">${icon('open','sm')}${L('Open in a new tab','Ouvrir dans un onglet')}</a></div>
+ <section class="estframe"><iframe id="estfr" src="${url}" title="BIM 5D — ${esc(e.file)}" allowfullscreen></iframe></section>`;
 }
 
 /* ---------- Configuration : fonctionnalités visibles par module ---------- */
@@ -1313,6 +1389,7 @@ const ACT={
  switchuser:d=>switchUser(d.u),
  lock:()=>{ if(window.__GATE_LOCK) window.__GATE_LOCK(); },
  cfg:(d,el)=>{ CFG[d.id]=el.checked; cfgSave(); const card=el.closest('.cfgcard'); if(card) card.classList.toggle('done',el.checked); const col=el.closest('.cfgcol'); const mod=FEATURES.find(m=>m.g.some(g=>g.i.some(([id])=>id===d.id))); if(col&&mod){ const [dn,n]=cfgCount(mod); const c=col.querySelector('.cnt'); c.textContent=`${dn}/${n}`; c.classList.toggle('ok',dn===n); const b=col.querySelector('.pbar i'); b.style.width=(n?Math.round(dn/n*100):0)+'%'; b.style.background=dn===n?'var(--ok-dot)':'var(--s3)'; } const st=$('#cfgtot'); if(st){ const t=FEATURES.map(cfgCount).reduce((a,[x,y])=>[a[0]+x,a[1]+y],[0,0]); st.textContent=`${t[0]}/${t[1]}`; } },
+ estdel:d=>{ estRemove(d.id); },
  cmd:()=>openCmd(),
  cmdrun:d=>{const it=CMD[+d.i]; closeCmd(); if(it) it.run();},
  tab:d=>{S.tab=d.t; S.gngEdit=false; renderView(false); const tb=$('#tabbody'); if(tb) animIn(tb); const on=document.querySelector('.tabs .on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'nearest'});},
@@ -1367,6 +1444,7 @@ document.addEventListener('change',e=>{
  if(el.matches('input[type=checkbox][data-a]')){const f=ACT[el.dataset.a]; if(f) f(el.dataset,el); return;}
  if(el.id==='pdiv'){PIPE.div=el.value; flip(()=>renderView(false)); return;}
  if(el.id==='estsel'){S.est=+el.value; renderView(false); return;}
+ if(el.id==='estfile'){ const f=el.files&&el.files[0]; el.value=''; estImport(f); return; }
  const c=el.closest('[data-ch]'); if(c&&CH[c.dataset.ch]) CH[c.dataset.ch](c);
 });
 document.addEventListener('input',e=>{
