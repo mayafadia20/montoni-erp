@@ -42,6 +42,10 @@
   header h1 { font-size: 16px; margin: 0; font-weight: 600; }
   header .meta { color: var(--muted); font-size: 12px; }
   main { display: grid; grid-template-columns: 1fr 520px; min-height: 0; }
+  main.noaside { grid-template-columns: 1fr 0; }
+  main.noaside aside { display: none; }
+  #asideBtn { position: absolute; top: 50%; right: 0; transform: translateY(-50%); z-index: 4; width: 24px; height: 68px; border: 1px solid var(--line); border-right: 0; border-radius: 9px 0 0 9px; background: var(--float); color: var(--text); cursor: pointer; font-size: 17px; line-height: 1; padding: 0; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(16,24,40,.08); }
+  #asideBtn:hover { background: var(--hover); color: var(--accent); }
   #viewer { position: relative; min-height: 0; overflow: hidden; }
   #viewer canvas { display: block; }
   #toolbar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap;
@@ -194,6 +198,74 @@
 </style>
 </head>
 <body>
+<style>
+/* password gate */
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#f7f9fc;font-family:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a2330}
+.gate[hidden]{display:none}
+html.gated .app,html.gated body>header,html.gated body>main{visibility:hidden}
+.gate .gcard{width:min(400px,calc(100vw - 32px));background:#fff;border:1px solid #ebeff4;border-radius:18px;padding:30px 28px 26px;box-shadow:0 12px 40px rgba(16,24,40,.08);display:flex;flex-direction:column;gap:14px}
+.gate .gbrand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.gate .gbrand .gm{width:34px;height:34px;border-radius:9px;background:#2a78d6;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.gate h2{margin:4px 0 0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.gate p{margin:0;color:#8a95a2;font-size:13.5px;line-height:1.45}
+.gate label{font-size:12.5px;color:#4e5a68;display:flex;flex-direction:column;gap:6px}
+.gate input{height:46px;border:1px solid #dce2ea;border-radius:11px;padding:0 13px;font:inherit;font-size:15px;color:#1a2330;background:#fff;outline:none;transition:border-color .18s,box-shadow .18s}
+.gate input:focus{border-color:#2a78d6;box-shadow:0 0 0 3px #d6e6fa}
+.gate button{height:44px;border:0;border-radius:11px;background:#2a78d6;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .18s}
+.gate button:hover{background:#1f63b8}
+.gate .gerr{color:#d03b3b;font-size:13px;min-height:18px;margin:0}
+.gate .gcard.shake{animation:gshake .4s}
+@keyframes gshake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+</style>
+<div class="gate" id="gate" hidden>
+ <form class="gcard" id="gateForm" autocomplete="off">
+  <div class="gbrand"><span class="gm">M</span>Montoni ERP</div>
+  <h2>Portail protégé</h2>
+  <p>Entrez le mot de passe d’accès pour ouvrir le portail sur cet appareil.</p>
+  <label>Mot de passe<input type="password" id="gatePw" autocomplete="current-password" required autofocus></label>
+  <p class="gerr" id="gateErr" aria-live="polite"></p>
+  <button type="submit">Entrer</button>
+ </form>
+</div>
+<script>
+(function(){
+ var HASH='34a9de427fe59d64103e04ea9b85be6d2a22a75fd819fac452e2a153eec785e2', SALT='montoni-erp:', KEY='mtn-gate';
+ function sha256(str){
+  var bytes=new TextEncoder().encode(str);
+  if(window.crypto&&crypto.subtle&&crypto.subtle.digest) return crypto.subtle.digest('SHA-256',bytes).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');});
+  return Promise.resolve(sha256js(bytes));
+ }
+ function sha256js(m){
+  var K=[],H=[],i,j,n=2,f=0;
+  for(;f<64;n++){for(i=2;i*i<=n;i++)if(n%i===0)break; if(i*i>n){if(f<8)H[f]=((Math.pow(n,.5)%1)*4294967296)|0; K[f++]=((Math.pow(n,1/3)%1)*4294967296)|0;}}
+  var l=m.length,w=[],bl=l*8,M=new Uint8Array(((l+9+63)>>6)<<6); M.set(m); M[l]=128; M[M.length-4]=(bl>>>24)&255; M[M.length-3]=(bl>>>16)&255; M[M.length-2]=(bl>>>8)&255; M[M.length-1]=bl&255;
+  var rr=function(x,c){return (x>>>c)|(x<<(32-c));};
+  for(i=0;i<M.length;i+=64){
+   for(j=0;j<16;j++) w[j]=(M[i+j*4]<<24)|(M[i+j*4+1]<<16)|(M[i+j*4+2]<<8)|M[i+j*4+3];
+   for(j=16;j<64;j++){var s0=rr(w[j-15],7)^rr(w[j-15],18)^(w[j-15]>>>3), s1=rr(w[j-2],17)^rr(w[j-2],19)^(w[j-2]>>>10); w[j]=(w[j-16]+s0+w[j-7]+s1)|0;}
+   var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],g=H[5],h=H[6],k=H[7];
+   for(j=0;j<64;j++){var S1=rr(e,6)^rr(e,11)^rr(e,25), ch=(e&g)^(~e&h), t1=(k+S1+ch+K[j]+w[j])|0, S0=rr(a,2)^rr(a,13)^rr(a,22), mj=(a&b)^(a&c)^(b&c), t2=(S0+mj)|0; k=h;h=g;g=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}
+   H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+g)|0;H[6]=(H[6]+h)|0;H[7]=(H[7]+k)|0;
+  }
+  return H.map(function(x){return (x>>>0).toString(16).padStart(8,'0');}).join('');
+ }
+ function get(){try{return localStorage.getItem(KEY);}catch(e){return window.__gateMem||null;}}
+ function set(v){try{localStorage.setItem(KEY,v);}catch(e){window.__gateMem=v;}}
+ window.__GATE_LOCK=function(){try{localStorage.removeItem(KEY);}catch(e){} window.__gateMem=null; location.reload();};
+ var gate=document.getElementById('gate'), form=document.getElementById('gateForm'), pw=document.getElementById('gatePw'), err=document.getElementById('gateErr');
+ var resolve; window.__GATE_READY=new Promise(function(r){resolve=r;});
+ function unlock(){ gate.hidden=true; document.documentElement.classList.remove('gated'); resolve(); }
+ if(get()===HASH){ unlock(); return; }
+ document.documentElement.classList.add('gated'); gate.hidden=false; setTimeout(function(){pw.focus();},50);
+ form.addEventListener('submit',function(ev){
+  ev.preventDefault(); err.textContent='';
+  sha256(SALT+pw.value).then(function(h){
+   if(h===HASH){ set(h); unlock(); }
+   else { err.textContent='Mot de passe incorrect.'; pw.value=''; pw.focus(); var c=form; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+  });
+ });
+})();
+</script>
 <header>
   <h1 id="title">BIM 5D — Modèle fédéré</h1>
   <span class="meta" id="meta"></span>
@@ -201,6 +273,7 @@
 </header>
 <main>
   <div id="viewer">
+    <button id="asideBtn" title="Masquer le panneau des quantités" aria-label="Masquer le panneau des quantités">→</button>
     <div id="loading">Décompression et chargement du modèle…<br><span class="pct">quelques secondes pour un gros modèle</span></div>
     <div id="toolbar">
       <button id="btnReset" title="Vue d'ensemble">⟲ Vue</button>
@@ -1520,6 +1593,17 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
+// panneau des quantités repliable (mémorisé sur cet ordinateur)
+const asideBtn = document.getElementById('asideBtn'), mainEl = document.querySelector('main');
+function setAside(hidden) {
+  mainEl.classList.toggle('noaside', hidden);
+  asideBtn.textContent = hidden ? '←' : '→';
+  asideBtn.title = asideBtn.ariaLabel = hidden ? 'Afficher le panneau des quantités' : 'Masquer le panneau des quantités';
+  try { localStorage.setItem('bim5d-aside', hidden ? 'hidden' : 'shown'); } catch (e) {}
+  resize();
+}
+asideBtn.onclick = () => setAside(!mainEl.classList.contains('noaside'));
+try { if (localStorage.getItem('bim5d-aside') === 'hidden') setAside(true); } catch (e) {}
 update();
 fitTo((e, k) => state[k] !== 0);
 document.getElementById('loading').remove();

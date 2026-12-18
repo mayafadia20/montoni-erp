@@ -14,7 +14,8 @@ Plateforme Montoni, reprise de la démo « Montoni Platform Demo » : seul le mo
 
 Visionneuse **BIM 5D fédérée** produite par l'outil pyRevit « Export 5D fédéré » (voir le guide du 11 décembre 2026) : maquette 3D, quantités par modèle / catégorie / type, sous-projets QA, exclusions, coupes, mesures, isolation, arêtes, scénarios partageables et extraction CSV.
 
-- La page `index.html` liste les exports disponibles et affiche la visionneuse choisie dans un cadre ; le bouton « Ouvrir dans un onglet » l'ouvre plein écran.
+- La vue Estimation occupe toute la page : le menu de gauche se replie et réapparaît quand la souris touche le bord gauche ; un sélecteur en haut change d'export ; le bouton « Ouvrir dans un onglet » ouvre la visionneuse seule.
+- Dans la visionneuse, la flèche au bord droit de la vue 3D replie ou rouvre le panneau des quantités (choix mémorisé dans le navigateur).
 - Chaque export est un fichier autonome dans `estimation/` (three.js et les données compressées sont embarqués) :
   - `estimation/PRJ_25-0190_BAT_R24.html` — Revit 2024, exporté le 2026-12-08, 2 modèles (MO, SITE), 1 188 éléments.
   - `estimation/CCLV_PH2_GP_FED_BAT_2A_R25.html` — Revit 2025, exporté le 2026-11-25, 7 modèles (AR, EL, PI, SITE, VE, ST, PL), 29 604 éléments.
@@ -22,7 +23,14 @@ Visionneuse **BIM 5D fédérée** produite par l'outil pyRevit « Export 5D féd
 - Habillage aux couleurs du module Opportunités (fond clair, accent bleu, police Geist) ; le thème sombre reste disponible par le bouton ☾. Le logo et l'icône Archi Aid ont été retirés.
 - Pour ajouter un export : déposer le fichier `*_BIM5D.html` dans `estimation/` et ajouter une entrée au tableau `EST_EXPORTS` d'`index.html`.
 
+## Accès et mot de passe
+
+Le portail et les visionneuses demandent un mot de passe d'accès (communiqué séparément, jamais inscrit dans le dépôt : les pages n'en contiennent qu'une empreinte SHA-256 salée). Une fois saisi, il est mémorisé dans le navigateur ; « Verrouiller le portail » dans le menu de l'utilisateur le redemande.
+
+Il s'agit d'un verrou côté navigateur destiné à écarter les visiteurs de passage : le dépôt étant public, ses fichiers restent téléchargeables depuis GitHub.
+
 ## Utilisation
 
+Site : https://mayafadia20.github.io/montoni-erp/ (GitHub Pages, branche `main`).
 Aucune dépendance ni serveur : ouvrir `index.html` dans un navigateur (les visionneuses se chargent aussi en `file://`).
 Les données du module Opportunités sont fictives et vivent en mémoire (rechargées à chaque ouverture).
